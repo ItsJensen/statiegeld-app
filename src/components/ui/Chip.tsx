@@ -12,7 +12,7 @@ export interface ChipProps {
 
 // Lichte achtergrond + donkere tekstvariant, zodat contrast >= 4,5:1 blijft.
 export const chipToneClasses: Record<ChipTone, string> = {
-  ok: 'bg-accent/15 text-accent-700',
+  ok: 'bg-accent/8 text-accent-700',
   warn: 'bg-warn/25 text-warn-700',
   danger: 'bg-danger/15 text-danger-700',
   info: 'bg-primary-600/10 text-primary-600',

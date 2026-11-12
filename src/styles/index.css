@@ -81,6 +81,13 @@
   z-index: 0;
 }
 
+/* Zoomknoppen van de kaart: aanraakdoel van minimaal 44 px */
+.leaflet-touch .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+}
+
 /* Korte animaties voor Sheet en Toast */
 @keyframes fade-in {
   from { opacity: 0; }

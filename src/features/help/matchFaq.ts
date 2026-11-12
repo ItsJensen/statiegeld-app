@@ -10,7 +10,10 @@ export function normalizeText(text: string): string {
 }
 
 /**
- * Telt hoeveel keywords van een item in de (genormaliseerde) vraag voorkomen.
+ * Score van een item: elk keyword dat in de (genormaliseerde) vraag voorkomt telt 1 punt,
+ * plus een kleine bonus voor de lengte van het keyword (korter dan 100 tekens, dus het
+ * aantal treffers blijft altijd leidend). Zo wint bij gelijk aantal treffers het item met
+ * het meer specifieke (langere) keyword: "geweigerd" weegt zwaarder dan "blikje".
  * Een keyword telt mee als het aan het begin van een woord staat, zodat
  * "blikje" ook "blikjes" vindt en "goed doel" ook "goed doelen".
  */
@@ -20,7 +23,7 @@ export function scoreFaqItem(normalizedQuestion: string, item: FaqItem): number 
   for (const keyword of item.keywords) {
     const normalizedKeyword = normalizeText(keyword);
     if (normalizedKeyword && padded.includes(` ${normalizedKeyword}`)) {
-      score += 1;
+      score += 1 + normalizedKeyword.length / 100;
     }
   }
   return score;
@@ -28,7 +31,8 @@ export function scoreFaqItem(normalizedQuestion: string, item: FaqItem): number 
 
 /**
  * Geeft het item met de meeste keywordtreffers, of null als er geen enkele treffer is.
- * Bij gelijke score wint het item dat eerder in de lijst staat.
+ * Bij een gelijk aantal treffers wint het item met de langste (meest specifieke) keywords;
+ * is dat ook gelijk, dan het item dat eerder in de lijst staat.
  */
 export function matchFaq(question: string, items: readonly FaqItem[]): FaqItem | null {
   const normalizedQuestion = normalizeText(question);

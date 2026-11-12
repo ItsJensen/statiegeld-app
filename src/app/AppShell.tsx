@@ -1,5 +1,5 @@
 import { ArrowLeft, CircleHelp, House, Map, QrCode, Trophy, Wallet, type LucideIcon } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { cn } from '../lib/cn';
 import { ROUTE_META, ROUTES } from './routes';
@@ -42,11 +42,12 @@ function NavTab({ to, label, icon: Icon, end }: NavItem) {
   );
 }
 
-function ScrollToTop() {
+/** De pagina scrolt binnen <main> (niet het hele venster), dus reset de scrollpositie daar. */
+function ScrollToTop({ target }: { target: RefObject<HTMLElement | null> }) {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+    target.current?.scrollTo(0, 0);
+  }, [pathname, target]);
   return null;
 }
 
@@ -54,12 +55,18 @@ export default function AppShell() {
   const { pathname } = useLocation();
   const meta = ROUTE_META[pathname] ?? { title: 'Statiegeld' };
   const depositActive = pathname.startsWith('/inleveren');
+  const mainRef = useRef<HTMLElement>(null);
+
+  // Elke route krijgt een eigen documenttitel (WCAG 2.4.2).
+  useEffect(() => {
+    document.title = meta.title === 'Statiegeld' ? 'Statiegeld' : `${meta.title} - Statiegeld`;
+  }, [meta.title]);
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col border-x border-line bg-bg">
-      <ScrollToTop />
+    <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden border-x border-line bg-bg">
+      <ScrollToTop target={mainRef} />
 
-      <header className="sticky top-0 z-30 flex items-center gap-1 bg-primary px-2 pt-[env(safe-area-inset-top)] text-white">
+      <header className="z-30 flex shrink-0 items-center gap-1 bg-primary px-2 pt-[env(safe-area-inset-top)] text-white">
         <div className="flex size-11 shrink-0 items-center justify-center">
           {meta.back && (
             <Link
@@ -81,13 +88,13 @@ export default function AppShell() {
         </Link>
       </header>
 
-      <main className="flex-1 px-4 pt-4 pb-6">
+      <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-6">
         <Outlet />
       </main>
 
       <nav
         aria-label="Hoofdmenu"
-        className="sticky bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
+        className="relative z-30 shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
       >
         <div className="flex h-(--nav-h) items-stretch">
           {LEFT_ITEMS.map((item) => (

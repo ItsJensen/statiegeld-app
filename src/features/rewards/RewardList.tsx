@@ -48,9 +48,9 @@ export function RewardList({ mode }: RewardListProps) {
             <li key={reward.id}>
               <Card as="article" aria-labelledby={titleId} className="flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-3">
-                  <h3 id={titleId} className="font-bold text-primary">
+                  <h2 id={titleId} className="text-base font-bold text-primary">
                     {reward.title}
-                  </h3>
+                  </h2>
                   {reward.sponsored && <Chip tone="neutral">Gesponsord</Chip>}
                 </div>
                 <p className="text-small text-muted">{reward.description}</p>

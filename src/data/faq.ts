@@ -41,7 +41,7 @@ export const faqItems: FaqItem[] = [
     category: 'faq',
     question: 'Waarom wordt mijn blikje of fles geweigerd?',
     answer: 'Een automaat weigert verpakkingen die te erg zijn ingedeukt, geen barcode of statiegeldlogo meer hebben, of niet onder het statiegeldsysteem vallen. Probeer het blikje voorzichtig recht te drukken.',
-    keywords: ['geweigerd', 'weigeren', 'deuk', 'ingedeukt', 'afgekeurd', 'niet geaccepteerd', 'barcode', 'logo'],
+    keywords: ['geweigerd', 'weigeren', 'deuk', 'ingedeukt', 'afgekeurd', 'niet geaccepteerd', 'barcode', 'logo', 'blikje', 'fles'],
   },
   {
     id: 'faq-punten',

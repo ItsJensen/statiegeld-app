@@ -5,6 +5,7 @@ import { Button, Card, Chip, PageHeader, useToast } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { faqItems, faqOnly, tips } from '../../data/faq';
 import { useAppStore } from '../../store/useAppStore';
+import { useDepositSession } from '../deposit/depositSession';
 import { matchFaq } from './matchFaq';
 
 interface ChatMessage {
@@ -246,6 +247,8 @@ export default function HelpPage() {
           icon={<RotateCcw size={20} aria-hidden />}
           onClick={() => {
             resetDemo();
+            // Ook een lopende of afgeronde inlever-sessie (sessionStorage) wissen.
+            useDepositSession.setState({ session: null });
             toast('Demo is teruggezet naar de startdata.');
           }}
         >

@@ -192,6 +192,10 @@ function ReviewForm({ locationId }: { locationId: string }) {
   const textId = `${uid}-text`;
   const ratingId = `${uid}-rating`;
 
+  // Een fout verdwijnt zodra het veld geldig wordt.
+  const clearError = (field: keyof FormErrors) =>
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmedName = name.trim();
@@ -236,7 +240,10 @@ function ReviewForm({ locationId }: { locationId: string }) {
           autoComplete="given-name"
           maxLength={NAME_MAX}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (e.target.value.trim()) clearError('name');
+          }}
           aria-invalid={errors.name ? true : undefined}
           aria-describedby={errors.name ? `${nameId}-error` : undefined}
           className={fieldClass(!!errors.name)}
@@ -265,7 +272,10 @@ function ReviewForm({ locationId }: { locationId: string }) {
                 name={ratingId}
                 value={n}
                 checked={rating === n}
-                onChange={() => setRating(n)}
+                onChange={() => {
+                  setRating(n);
+                  clearError('rating');
+                }}
                 className="sr-only"
               />
               <Star
@@ -293,7 +303,10 @@ function ReviewForm({ locationId }: { locationId: string }) {
           rows={3}
           maxLength={TEXT_MAX}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            if (e.target.value.trim().length >= TEXT_MIN) clearError('text');
+          }}
           aria-invalid={errors.text ? true : undefined}
           aria-describedby={errors.text ? `${textId}-error` : `${textId}-count`}
           className={cn(fieldClass(!!errors.text), 'resize-y')}

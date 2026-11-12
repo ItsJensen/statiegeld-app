@@ -104,7 +104,7 @@ export default function MapPage() {
     () =>
       sorted.filter(({ location }) => {
         if (filter === 'working') return location.status === 'working';
-        if (filter === 'quiet') return location.crowd === 'quiet';
+        if (filter === 'quiet') return location.status === 'working' && location.crowd === 'quiet';
         return true;
       }),
     [sorted, filter],
