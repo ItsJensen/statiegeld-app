@@ -1,0 +1,99 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3 {
+    color: var(--color-primary);
+    line-height: 1.25;
+    font-weight: 700;
+  }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  a {
+    color: var(--color-primary-600);
+  }
+
+  /* Zichtbare focus voor toetsenbord en schermlezer-gebruikers */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--color-primary-600);
+    outline-offset: 2px;
+  }
+
+  input, select, textarea {
+    font: inherit;
+    color: var(--color-ink);
+  }
+}
+
+@layer utilities {
+  /* Kleine tekst (14px) */
+  .text-small {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  /* Groot saldo-cijfer (40px vet) */
+  .text-balance {
+    font-size: 40px;
+    line-height: 1.1;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Leaflet moet onder sheet en nav blijven */
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 0;
+}
+
+/* Korte animaties voor Sheet en Toast */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.anim-fade-in { animation: fade-in var(--duration-base) var(--ease-soft); }
+.anim-sheet-up { animation: sheet-up var(--duration-base) var(--ease-soft); }
+.anim-toast-in { animation: toast-in var(--duration-base) var(--ease-soft); }

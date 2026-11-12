@@ -1,0 +1,40 @@
+/*
+ * Design tokens (bouwplan hoofdstuk 6). Niet vervangen door een ander palet.
+ *
+ * `@theme static` maakt van elke kleur een CSS-variabele (var(--color-primary)) én een
+ * Tailwind-utility: bg-primary, text-ink, border-line, bg-accent/15, ...
+ */
+@theme static {
+  --color-primary: #0f4a66;
+  --color-primary-600: #0f5f85;
+  --color-accent: #2e9e6b;
+  --color-warn: #e0a526;
+  --color-danger: #d9534f;
+  --color-bg: #f4f7f9;
+  --color-surface: #ffffff;
+  --color-ink: #1c2b33;
+  --color-muted: #55656f;
+  --color-line: #d9e1e6;
+
+  /* Donkerdere varianten voor tekst op wit/lichte vlakken (contrast >= 4,5:1).
+     Verfijning van de status- en accentkleuren, geen ander palet. */
+  --color-accent-700: #1f7a52;
+  --color-warn-700: #7a5200;
+  --color-danger-700: #b03a37;
+
+  --radius-card: 14px;   /* rounded-card: vlakken */
+  --radius-button: 12px; /* rounded-button: knoppen; chips zijn rounded-full */
+
+  --font-sans: -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+:root {
+  --radius: 14px;
+
+  /* Hoogte van de bottom nav (zonder safe-area), voor sticky balken in pagina's */
+  --nav-h: 4rem;
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+}
