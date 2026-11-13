@@ -62,38 +62,41 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+    <>
       <div
-        className="anim-fade-in absolute inset-0 bg-ink/50"
+        className="anim-fade-in fixed inset-0 z-(--z-sheet-backdrop) bg-ink/30"
         onClick={onClose}
         aria-hidden
       />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className="anim-sheet-up relative flex max-h-[88dvh] w-full max-w-[430px] flex-col rounded-t-[20px] bg-surface shadow-[0_-8px_30px_rgba(15,74,102,0.18)] outline-none"
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 pl-5">
-          <h2 id={titleId} className="min-w-0 text-[18px]">
-            {title}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Sluiten"
-            className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-bg"
-          >
-            <X size={22} aria-hidden />
-          </button>
-        </div>
-        <div className="overflow-y-auto px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-          {children}
+      <div className="pointer-events-none fixed inset-0 z-(--z-sheet) flex items-end justify-center">
+        <div
+          ref={panelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          tabIndex={-1}
+          className="anim-sheet-up pointer-events-auto relative flex max-h-[88dvh] w-full max-w-[430px] flex-col rounded-t-sheet bg-surface shadow-float outline-none"
+        >
+          <div aria-hidden className="mx-auto mt-2 h-[5px] w-9 shrink-0 rounded-full bg-fill-2" />
+          <div className="flex items-center justify-between gap-3 py-1 pr-3 pl-5">
+            <h2 id={titleId} className="min-w-0">
+              {title}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Sluiten"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-fill text-ink transition-colors duration-150 hover:bg-fill-2"
+            >
+              <X size={20} aria-hidden />
+            </button>
+          </div>
+          <div className="overflow-y-auto px-5 pt-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+            {children}
+          </div>
         </div>
       </div>
-    </div>,
+    </>,
     document.body,
   );
 }

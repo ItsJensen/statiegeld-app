@@ -1,8 +1,9 @@
-import { ArrowLeft, CircleHelp, House, Map, QrCode, Trophy, Wallet, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, CircleHelp, House, Map, QrCode, Trophy, Wallet, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, type RefObject } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { IconButton } from '../components/ui';
 import { cn } from '../lib/cn';
-import { ROUTE_META, ROUTES } from './routes';
+import { NOT_FOUND_META, ROUTE_META, ROUTES, type RouteLayout } from './routes';
 
 interface NavItem {
   to: string;
@@ -27,14 +28,14 @@ function NavTab({ to, label, icon: Icon, end }: NavItem) {
       end={end}
       className={({ isActive }) =>
         cn(
-          'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold transition-colors duration-150',
-          isActive ? 'text-primary-600' : 'text-muted hover:text-primary',
+          'flex h-full flex-col items-center justify-center gap-0.5 rounded-full text-[11px] leading-none font-semibold transition-colors duration-150',
+          isActive ? 'text-accent-700' : 'text-muted hover:text-ink',
         )
       }
     >
       {({ isActive }) => (
         <>
-          <Icon size={24} strokeWidth={isActive ? 2.5 : 2} aria-hidden />
+          <Icon size={24} strokeWidth={isActive ? 2.4 : 1.9} aria-hidden />
           <span>{label}</span>
         </>
       )}
@@ -51,9 +52,20 @@ function ScrollToTop({ target }: { target: RefObject<HTMLElement | null> }) {
   return null;
 }
 
+/**
+ * Scrollende inhoud krijgt onderaan `--nav-h` + 40 px, zodat niets achter de zwevende
+ * navigatiebalk blijft hangen. Immersive: geen padding, de inhoud vult het hele scherm.
+ */
+const MAIN_CLASS: Record<RouteLayout, string> = {
+  root: 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(var(--nav-h)+40px)]',
+  sub: 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-[calc(var(--nav-h)+40px)]',
+  immersive: 'absolute inset-0 overflow-y-auto overscroll-contain',
+};
+
 export default function AppShell() {
   const { pathname } = useLocation();
-  const meta = ROUTE_META[pathname] ?? { title: 'Statiegeld' };
+  const meta = ROUTE_META[pathname] ?? NOT_FOUND_META;
+  const { layout } = meta;
   const depositActive = pathname.startsWith('/inleveren');
   const mainRef = useRef<HTMLElement>(null);
 
@@ -63,61 +75,58 @@ export default function AppShell() {
   }, [meta.title]);
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden border-x border-line bg-bg">
+    <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-bg">
       <ScrollToTop target={mainRef} />
 
-      <header className="z-30 flex shrink-0 items-center gap-1 bg-primary px-2 pt-[env(safe-area-inset-top)] text-white">
-        <div className="flex size-11 shrink-0 items-center justify-center">
-          {meta.back && (
-            <Link
-              to={meta.back}
-              aria-label="Terug"
-              className="flex size-11 items-center justify-center rounded-full text-white hover:bg-white/10"
-            >
-              <ArrowLeft size={24} aria-hidden />
-            </Link>
+      {layout === 'sub' && (
+        <header className="grid h-[calc(52px+env(safe-area-inset-top))] shrink-0 grid-cols-[44px_1fr_44px] items-center gap-2 px-5 pt-[env(safe-area-inset-top)]">
+          {meta.back ? (
+            <IconButton to={meta.back} aria-label="Terug">
+              <ChevronLeft size={24} aria-hidden />
+            </IconButton>
+          ) : (
+            <span aria-hidden />
           )}
-        </div>
-        <h1 className="min-w-0 flex-1 truncate py-3 text-center text-[18px] font-bold text-white">{meta.title}</h1>
-        <Link
-          to={ROUTES.help}
-          aria-label="Hulp"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/10"
-        >
-          <CircleHelp size={24} aria-hidden />
-        </Link>
-      </header>
+          <h1 className="truncate text-center text-[17px] leading-tight font-semibold tracking-normal">
+            {meta.title}
+          </h1>
+          <span aria-hidden />
+        </header>
+      )}
 
-      <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-6">
+      <main ref={mainRef} className={MAIN_CLASS[layout]}>
+        {layout === 'root' && (
+          <div className="mb-6 flex min-h-11 items-center justify-between gap-3">
+            <h1 className="min-w-0 truncate">{meta.title}</h1>
+            <IconButton to={ROUTES.help} aria-label="Hulp">
+              <CircleHelp size={22} aria-hidden />
+            </IconButton>
+          </div>
+        )}
+        {layout === 'immersive' && <h1 className="sr-only">{meta.title}</h1>}
         <Outlet />
       </main>
 
       <nav
         aria-label="Hoofdmenu"
-        className="relative z-30 shrink-0 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]"
+        className="absolute inset-x-3 bottom-(--nav-gap) z-(--z-nav) h-(--nav-bar-h) rounded-full bg-surface/88 shadow-float backdrop-blur-[20px]"
       >
-        <div className="flex h-(--nav-h) items-stretch">
+        <div className="grid h-full grid-cols-[1fr_1fr_72px_1fr_1fr] items-center px-1">
           {LEFT_ITEMS.map((item) => (
             <NavTab key={item.to} {...item} />
           ))}
 
-          <div className="flex flex-1 justify-center">
-            <NavLink
-              to={ROUTES.connect}
-              className="-mt-5 flex min-w-16 flex-col items-center gap-0.5 text-[12px] font-bold text-accent-700"
-              aria-label="Inleveren"
-            >
-              <span
-                className={cn(
-                  'flex size-14 items-center justify-center rounded-full bg-accent text-white shadow-[0_4px_12px_rgba(46,158,107,0.4)] ring-4 ring-surface transition-colors duration-150',
-                  depositActive && 'bg-accent-700',
-                )}
-              >
-                <QrCode size={28} aria-hidden />
-              </span>
-              <span aria-hidden>Inleveren</span>
-            </NavLink>
-          </div>
+          <NavLink
+            to={ROUTES.connect}
+            aria-label="Inleveren"
+            title="Inleveren"
+            className={cn(
+              'mx-auto flex size-14 items-center justify-center rounded-full text-white transition-[background-color,transform] duration-150 ease-(--ease-soft) active:scale-[0.96]',
+              depositActive ? 'bg-accent-700' : 'bg-accent hover:bg-accent-700',
+            )}
+          >
+            <QrCode size={26} aria-hidden />
+          </NavLink>
 
           {RIGHT_ITEMS.map((item) => (
             <NavTab key={item.to} {...item} />

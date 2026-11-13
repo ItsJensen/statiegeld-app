@@ -13,10 +13,11 @@ interface ToastItem {
 
 const ToastContext = createContext<ShowToast | null>(null);
 
-const toneStyle: Record<ToastTone, string> = {
-  success: 'bg-accent-700 text-white',
-  error: 'bg-danger-700 text-white',
-  info: 'bg-primary text-white',
+// Donkere pil voor alle tonen; de toon zit in het icoon (kleur én vorm), de tekst is altijd wit op ink.
+const toneIcon: Record<ToastTone, string> = {
+  success: 'text-accent',
+  error: 'text-danger',
+  info: 'text-white',
 };
 
 /** Roep `const toast = useToast(); toast('Opgeslagen')` aan, of `toast('Mislukt', { tone: 'error' })`. */
@@ -45,7 +46,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+1.5rem)] z-[60] mx-auto flex w-full max-w-[430px] flex-col items-stretch gap-2 px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-h)+12px)] z-(--z-toast) mx-auto flex w-full max-w-[430px] flex-col items-center gap-2 px-5"
         role="region"
         aria-label="Meldingen"
       >
@@ -56,12 +57,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               key={t.id}
               role={t.tone === 'error' ? 'alert' : 'status'}
               className={cn(
-                'anim-toast-in pointer-events-auto flex items-center gap-3 rounded-card px-4 py-3 shadow-lg',
-                toneStyle[t.tone],
+                'anim-toast-in pointer-events-auto flex max-w-full items-center gap-2.5 rounded-[22px] bg-ink py-3 pr-5 pl-4 text-white shadow-float',
               )}
             >
-              <Icon size={20} aria-hidden className="shrink-0" />
-              <p className="font-medium">{t.message}</p>
+              <Icon size={20} aria-hidden className={cn('shrink-0', toneIcon[t.tone])} />
+              <p className="text-[15px] leading-snug font-medium">{t.message}</p>
             </div>
           );
         })}

@@ -21,10 +21,10 @@ export function ProgressBar({ value, max = 100, label, tone = 'accent', classNam
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(pct)}
-      className={cn('h-2.5 w-full overflow-hidden rounded-full bg-line', className)}
+      className={cn('h-2 w-full overflow-hidden rounded-full bg-fill-2', className)}
     >
       <div
-        className={cn('h-full rounded-full transition-[width] duration-200 ease-out', fill[tone])}
+        className={cn('h-full rounded-full transition-[width] duration-200 ease-(--ease-soft)', fill[tone])}
         style={{ width: `${pct}%` }}
       />
     </div>

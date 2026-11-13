@@ -11,7 +11,42 @@ Lees dit bestand in plaats van de hele repo te doorzoeken. UI-teksten in het Ned
 
 ## Layout en shell
 
-`AppShell` toont een header met de paginatitel (h1, uit `ROUTE_META` in `src/app/routes.ts`), een terugknop op subpagina's, een hulp-icoon en de bottom nav. Herhaal de titel dus niet als h1 in je pagina. `<main>` heeft al `px-4 pt-4 pb-6`; je pagina hoeft alleen de inhoud te leveren (bv. `<div className="flex flex-col gap-4">`). Max-breedte is 430 px. Wil je een vaste balk onderaan: `sticky bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom))]` boven de nav, of gebruik gewoon een knop in de flow.
+Leidend voor het uiterlijk: `DESIGN.md` (tokens, typografie, componenten, indeling). Lees dat eerst.
+
+`AppShell` bepaalt per route een van drie **layouts** (veld `layout` in `ROUTE_META`, `src/app/routes.ts`):
+
+| `layout` | Routes | Wat de shell doet |
+|---|---|---|
+| `root` | Home, Saldo, Beloningen | Geen balk. Grote titel (h1, 32 px) bovenaan de scrollende inhoud met rechts een ronde hulpknop. |
+| `sub` | Koppelen, Inleveren, Bijgeschreven, Doneren, Uitbetalen, Spaardoel, Statistieken, Hulp, 404 | Transparante balk van 52 px: ronde terugknop (uit `ROUTE_META[..].back`) en gecentreerde titel (h1, 17 px). |
+| `immersive` | Kaart | Geen balk en geen padding. `<main>` is `absolute inset-0`; de inhoud vult het hele scherm, ook achter de navigatiebalk. De h1 is `sr-only`. Je pagina moet zelf `h-full` zijn (en mag zelf `absolute inset-0` kiezen). |
+
+De **titel (h1) komt van de shell**: geen eigen h1 in je pagina (wel h2's via `SectionTitle`/`PageHeader`). `<main>` heeft bij `root` en `sub` al `px-5` (paginamarge 20 px) en onderaan `padding-bottom: calc(var(--nav-h) + 40px)`; je pagina levert alleen de inhoud, bv. `<div className="flex flex-col gap-8">` (32 px tussen secties, 12 px binnen een sectie). De inhoud scrolt onder de zwevende navigatiebalk door. Max-breedte 430 px; buiten de kolom is de achtergrond op desktop `fill`.
+
+**Zwevende navigatiebalk:** pil van 64 px, `absolute` onderin de 430px-kolom (12 px van de zijkanten, `max(12px, safe-area)` van de onderkant), wit 88% met blur en `shadow-float`. Midden: groene Inleveren-knop van 56 px.
+
+**`--nav-h`** (`tokens.css`) is de totale hoogte die de balk inneemt vanaf de onderkant van het scherm (64 px + afstand tot de onderkant, safe-area inbegrepen). Zet een element dat direct boven de balk hoort (kaartpaneel, zwevende knop, sticky actiebalk) op `bottom-[calc(var(--nav-h)+12px)]` (immersive of `fixed`/`absolute` in de kolom) of, in een scrollende pagina, `sticky bottom-[calc(var(--nav-h)+12px)]`. Ook beschikbaar: `--nav-bar-h` (64 px) en `--nav-gap` (afstand onder de balk).
+
+**Z-index-schaal** (variabelen in `tokens.css`, Tailwind: `z-(--z-nav)`):
+
+| Variabele | Waarde | Voor |
+|---|---|---|
+| (Leaflet-container) | 0 | de kaart zelf; geef het kaartelement een expliciete hoogte (`h-full`) |
+| `--z-float` | 10 | zwevende elementen in een pagina (kaartknoppen, filterpillen, kaartpaneel) |
+| `--z-nav` | 30 | navigatiebalk |
+| `--z-sheet-backdrop` | 40 | donkere laag achter een sheet |
+| `--z-sheet` | 50 | sheet |
+| `--z-toast` | 60 | toast (staat boven de nav, `--nav-h` + 12 px van de onderkant) |
+
+Zo herstyle je een pagina (checklist):
+1. Geen eigen h1 en geen eigen paginamarge of onderpadding; de shell levert titel, `px-5` en ruimte onder de nav.
+2. Opbouw met **groepen en lijstrijen**: `<Group>` met `<ListRow>`'s (`padded={false}`) voor lijsten, `<Group>` met padding voor losse blokken. Nooit een Group in een Group.
+3. Sectiekoppen zijn gewone h2's: `<SectionTitle>`. Geen hoofdletter-labels met letterspatiëring.
+4. **Eén accentknop per scherm** (`<Button variant="accent">`); de rest `secondary`, `primary` (zwart) of `ghost`.
+5. Invoervelden: `className={inputClassName}` (of `textareaClassName`), fout via `aria-invalid` plus tekst; label als `<label>` erboven (15 px, 600).
+6. Geen randen en geen schaduw op vlakken (alleen `fill`). Schaduw (`shadow-float`) alleen op wat zweeft.
+7. Saldo-cijfer met `<BigNumber>`. Icoon-knoppen met `<IconButton aria-label=...>`.
+8. Blauw (`primary`) is alleen informatief; groene tekst op wit is `accent-700`.
 
 Paden: gebruik `ROUTES` uit `src/app/routes.ts`:
 
@@ -25,63 +60,102 @@ connectPath('loc-oudegracht'); // '/inleveren/koppelen?loc=loc-oudegracht'  (con
 
 ## Design tokens en Tailwind
 
-Tokens staan in `src/styles/tokens.css` en zijn ook Tailwind-kleuren:
+Tokens staan in `src/styles/tokens.css` (waarden: `DESIGN.md` hoofdstuk 2) en zijn ook Tailwind-utilities:
 
 | Utility | Waarde | Gebruik |
 |---|---|---|
-| `bg-primary` / `text-primary` | `#0f4a66` | header, koppen |
-| `bg-primary-600` / `text-primary-600` | `#0f5f85` | links, actieve nav, secundaire knop |
-| `bg-accent` | `#2e9e6b` | hoofdactie, succes, "werkt" |
-| `bg-warn` | `#e0a526` | "vol", "druk" |
-| `bg-danger` | `#d9534f` | "defect", fout |
-| `bg-bg` | `#f4f7f9` | pagina-achtergrond |
-| `bg-surface` | `#ffffff` | vlakken |
-| `text-ink` | `#1c2b33` | tekst (standaard op body) |
-| `text-muted` | `#55656f` | secundaire tekst |
-| `border-line` | `#d9e1e6` | randen |
-| `text-accent-700`, `text-warn-700`, `text-danger-700` | `#1f7a52`, `#7a5200`, `#b03a37` | donkere varianten voor **tekst** op wit/lichte vlakken (contrast >= 4,5:1) |
+| `bg-bg` / `bg-surface` | `#ffffff` | pagina / zwevende vlakken (nav, sheet, kaartknoppen) |
+| `bg-fill` | `#f3f5f6` | gegroepeerde vlakken, invoervelden, inactieve chips |
+| `bg-fill-2` | `#e9edef` | ingedrukte staat, voortgangsspoor |
+| `text-ink` | `#111a1f` | tekst en koppen (standaard op body) |
+| `text-muted` | `#5b6770` | secundaire tekst |
+| `bg-line` / `border-line` | `#e4e8eb` | haarlijnen |
+| `bg-accent` | `#2e9e6b` | hoofdactie (vulling), "werkt" |
+| `text-accent-700` | `#1f7a52` | groene tekst en iconen op wit, actieve nav, focusring |
+| `text-primary` / `text-primary-600` | `#0f4a66` / `#0f5f85` | alleen informatief: links, "jij bent hier", info-chips |
+| `bg-warn`, `bg-danger` | `#e0a526`, `#d9534f` | "vol/druk", "defect/fout" |
+| `text-warn-700`, `text-danger-700` | `#7a5200`, `#b03a37` | donkere varianten voor **tekst** op wit/lichte vlakken (contrast >= 4,5:1) |
+| `rounded-card` / `rounded-group` | 20 px | groepen |
+| `rounded-field` | 14 px | invoervelden |
+| `rounded-sheet` | 24 px | bovenhoeken van sheets en kaartpaneel |
+| `rounded-button` | 9999 px | knoppen (pillen) |
+| `shadow-float` | zie tokens | alleen zwevende elementen |
+| `shadow-pin` | zie tokens | kaartmarkers |
 
-Ook: `bg-accent/15` (opaciteit), `rounded-card` (14 px), `rounded-button` (12 px), `rounded-full` voor chips. Tekst op `text-accent`, `text-warn` of `text-danger` direct op wit haalt geen 4,5:1: gebruik de `-700`-varianten. Hulpklassen: `text-small` (14 px), `text-balance` (40 px vet, voor saldo). CSS-variabelen: `var(--color-primary)` enz., `--nav-h`, `--ease-soft`, `--duration-fast` (150ms), `--duration-base` (220ms). Body is 16 px; h1-h3 zijn standaard `text-primary` en vet. Geen geneste kaarten, geen verlopen, geen crème achtergrond. Status altijd met kleur én tekst. Aanraakdoelen minimaal 44 px (`min-h-11 min-w-11`). Zichtbare focus staat globaal aan (`:focus-visible`). Animaties kort (150-250 ms); `prefers-reduced-motion` wordt globaal gerespecteerd. Icoon-only knoppen krijgen een `aria-label`; decoratieve iconen `aria-hidden`.
+Ook: `bg-accent/12` (opaciteit). Tekst op `text-accent`, `text-warn` of `text-danger` direct op wit haalt geen 4,5:1: gebruik de `-700`-varianten. Wit op `bg-accent` alleen met tekst >= 17 px vet of een icoon. Hulpklassen: `text-small` (14 px), `text-balance` (44 px vet, tabular-nums; gebruik liever `BigNumber`). CSS-variabelen: `var(--color-ink)` enz., `--nav-h`, `--z-*`, `--ease-soft`, `--duration-fast` (150ms), `--duration-base` (220ms). Typografie (basis in `index.css`): body 17 px / 1,45; h1 32 px / 700; h2 20 px / 700; h3 17 px / 600; secundair `text-[15px] text-muted`; bijschrift `text-[13px] font-medium text-muted`. Fontstack: systeemfont (SF Pro op Apple). Status altijd met kleur én tekst. Aanraakdoelen minimaal 44 px (`min-h-11 min-w-11`). Zichtbare focus staat globaal aan (ring 2 px in accent-700). Animaties kort (150-250 ms); `prefers-reduced-motion` wordt globaal gerespecteerd. Icoon-only knoppen krijgen een `aria-label`; decoratieve iconen `aria-hidden`.
 
-Leaflet-CSS is al globaal geladen. Gebruik voor markers `L.divIcon` (gekleurd met `statusColor(status)`) in plaats van de standaard marker-afbeeldingen (die werken niet met de bundler zonder extra werk). De kaartcontainer heeft `z-index: 0` zodat Sheet en nav erboven blijven; geef het kaartelement zelf een expliciete hoogte.
+Leaflet-CSS is al globaal geladen. Gebruik voor markers `L.divIcon` (gekleurd met `statusColor(status)`) in plaats van de standaard marker-afbeeldingen (die werken niet met de bundler zonder extra werk). De kaartcontainer heeft `z-index: 0` zodat knoppen, sheet en nav erboven blijven; geef het kaartelement zelf een expliciete hoogte.
 
 ## UI-kit (`import { ... } from '../../components/ui'`)
 
 ```ts
 Button(props: {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'accent';   // default 'primary'; accent = hoofdactie (groen, 18px vet)
-  size?: 'md' | 'lg';                                       // min-hoogte 48 / 56 px
+  variant?: 'primary' | 'secondary' | 'ghost' | 'accent';   // default 'primary'. accent = hoofdactie (groen, 17px vet, max. één per scherm); primary = zwarte (ink) stevige actie; secondary = fill; ghost = groene tekst
+  size?: 'md' | 'lg';                                       // hoogte 52 / 56 px, pilvorm
   fullWidth?: boolean;
   icon?: ReactNode;                                         // vóór de tekst
   to?: string;                                              // rendert als <Link>; met disabled wordt het een uitgeschakelde <button>
   disabled?: boolean; onClick?, type?, aria-*, ...          // alle andere <button>-props
   className?: string; children
 })
-Card(props: { as?: 'div'|'section'|'article'|'li'; padded?: boolean /* default true */; className?; ...HTML-attrs })
-Chip(props: { tone?: 'ok'|'warn'|'danger'|'info'|'neutral'; icon?: ReactNode; className?; children })   // statisch label
+Group(props: { as?: 'div'|'section'|'article'|'li'|'ul'|'ol'; padded?: boolean /* default true; false = lijst tot de rand, overflow-hidden */; className?; ...HTML-attrs })
+   // fill-achtergrond, radius 20, geen rand, geen schaduw. Nooit nesten.
+Card = Group   // oude naam, zelfde component en props; type CardProps = GroupProps
+ListRow(props: {
+  title: ReactNode; subtitle?: ReactNode;                   // 17 px / 15 px muted
+  icon?: ReactNode;                                         // links, in een witte cirkel van 36 px (zelf aria-hidden zetten)
+  value?: ReactNode;                                        // rechts, muted, tabular-nums
+  children?: ReactNode;                                     // vrije inhoud rechts (chip, ...), na value en vóór de chevron
+  chevron?: boolean;                                        // default true als `to` is gezet
+  to?: string;                                              // rij is een <Link>
+  onClick?: MouseEventHandler<HTMLElement>;                 // rij is een <button>
+  as?: 'div' | 'li';                                        // default 'div'; 'li' binnen <Group as="ul" padded={false}>
+  className?: string; 'aria-label'?: string;
+})
+   // Minimaal 56 px hoog. Gebruik binnen <Group padded={false}>. Tussen opeenvolgende rijen komt automatisch een haarlijn (CSS `.list-row + .list-row`) die inspringt tot de tekst (16 px, of 64 px met icoon).
+IconButton(props: {
+  'aria-label': string;                                     // verplicht
+  variant?: 'fill' | 'floating';                            // default 'fill'; floating = wit + shadow-float (boven de kaart)
+  size?: 44 | 48;                                           // default 44
+  to?: string;                                              // rendert als <Link>
+  children: ReactNode;                                      // het icoon (lucide, 22-24 px, aria-hidden)
+  className?; onClick?, disabled?, ...                      // overige <button>-props
+})
+SectionTitle(props: { children; as?: 'h2' | 'h3'; action?: ReactNode /* rechts */; className? })   // h2 20 px / 700
+BigNumber(props: { children; as?: 'p' | 'div' | 'span'; className? })                           // 44 px / 700, tabular-nums; geef formatEuro(...) mee
+inputClassName: string; textareaClassName: string          // veldstijl: fill, geen rand, radius 14, hoogte 52 (textarea min-h-28), focusring accent-700, foutring danger-700 via aria-invalid
+Chip(props: { tone?: 'ok'|'warn'|'danger'|'info'|'neutral'; icon?: ReactNode; className?; children })   // statisch label, pil van 28 px, 13 px / 600
 StatusChip(props: { status: MachineStatus; className? })   // Werkt / Defect / Vol, met kleur, icoon en tekst
 CrowdChip(props: { crowd: Crowd; className? })             // Rustig / Normaal / Druk
-ProgressBar(props: { value: number; max?: number /* default 100 */; label: string /* aria-label */; tone?: 'accent'|'primary'|'warn'; className? })
-Sheet(props: { open: boolean; onClose: () => void; title: string; children })   // bottom sheet in een portal; Escape, backdrop en kruisje sluiten; rendert niets als open=false
+ProgressBar(props: { value: number; max?: number /* default 100 */; label: string /* aria-label */; tone?: 'accent'|'primary'|'warn'; className? })   // 8 px, spoor fill-2
+Sheet(props: { open: boolean; onClose: () => void; title: string; children })   // bottom sheet in een portal, boven de nav; greep, titel (h2), sluitknop; Escape, backdrop en kruisje sluiten; rendert niets als open=false
 ToastProvider({ children })                                // staat al in App.tsx
-useToast(): (message: string, options?: { tone?: 'success'|'error'|'info'; duration?: number /* ms, default 3500 */ }) => void
-EmptyState(props: { icon?: ReactNode; title: string; description?: string; action?: ReactNode; className? })
+useToast(): (message: string, options?: { tone?: 'success'|'error'|'info'; duration?: number /* ms, default 3500 */ }) => void   // donkere pil boven de nav; de toon zit in het icoon
+EmptyState(props: { icon?: ReactNode; title: string; description?: string; action?: ReactNode; className? })   // icoon in cirkel van fill
 PageHeader(props: { title: string; description?: string; action?: ReactNode; className? })   // intro-blok (h2) bovenaan een pagina
 ```
 
-Typen die ook worden geëxporteerd: `ButtonProps`, `ButtonVariant`, `ButtonSize`, `CardProps`, `ChipProps`, `ChipTone`, `ProgressBarProps`, `SheetProps`, `ShowToast`, `ToastTone`, `EmptyStateProps`, `PageHeaderProps`.
+Typen die ook worden geëxporteerd: `ButtonProps`, `ButtonVariant`, `ButtonSize`, `GroupProps`, `CardProps`, `ListRowProps`, `IconButtonProps`, `IconButtonVariant`, `SectionTitleProps`, `BigNumberProps`, `ChipProps`, `ChipTone`, `ProgressBarProps`, `SheetProps`, `ShowToast`, `ToastTone`, `EmptyStateProps`, `PageHeaderProps`.
 
 Voorbeeld:
 
 ```tsx
 const toast = useToast();
-<Card as="section" aria-labelledby="x">
-  <ProgressBar value={balance} max={goal.targetAmount} label="Voortgang spaardoel" />
+<section className="flex flex-col gap-3" aria-labelledby="x">
+  <SectionTitle>Spaardoel</SectionTitle>
+  <Group>
+    <BigNumber>{formatEuro(balance)}</BigNumber>
+    <ProgressBar value={balance} max={goal.targetAmount} label="Voortgang spaardoel" className="mt-3" />
+  </Group>
+  <Group padded={false}>
+    <ListRow to={ROUTES.donate} icon={<Heart size={20} aria-hidden />} title="Doneren" subtitle="Steun een goed doel" />
+    <ListRow to={ROUTES.payout} icon={<Landmark size={20} aria-hidden />} title="Uitbetalen" value={formatEuro(balance)} />
+  </Group>
   <Button variant="accent" size="lg" fullWidth to={ROUTES.map}>Inleveren starten</Button>
-</Card>
+</section>
 ```
 
-Filterchips (klikbaar) maak je zelf als `<button>` (min-h-11) met `rounded-full` en `aria-pressed`; `Chip` is alleen een label. `cn(...)` voor class-namen staat in `src/lib/cn.ts`.
+Filterchips (klikbaar) maak je zelf als `<button>` (min-h-11) met `rounded-full` en `aria-pressed` (actief: `bg-ink text-white`, inactief: `bg-fill text-ink`); `Chip` is alleen een label. `cn(...)` voor class-namen staat in `src/lib/cn.ts`.
 
 ## Types (`src/types`)
 

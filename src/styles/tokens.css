@@ -1,38 +1,66 @@
 /*
- * Design tokens (bouwplan hoofdstuk 6). Niet vervangen door een ander palet.
+ * Design tokens. Leidend: DESIGN.md (hoofdstuk 2 en 3).
  *
- * `@theme static` maakt van elke kleur een CSS-variabele (var(--color-primary)) én een
- * Tailwind-utility: bg-primary, text-ink, border-line, bg-accent/15, ...
+ * `@theme static` maakt van elke kleur een CSS-variabele (var(--color-ink)) én een
+ * Tailwind-utility: bg-fill, text-ink, bg-accent/12, shadow-float, rounded-card, ...
  */
 @theme static {
+  --color-bg: #ffffff;        /* pagina-achtergrond */
+  --color-surface: #ffffff;   /* zwevende vlakken (nav, sheet, kaartknoppen) */
+  --color-fill: #f3f5f6;      /* gegroepeerde vlakken, invoervelden, inactieve chips */
+  --color-fill-2: #e9edef;    /* ingedrukte staat, voortgangsbalk-spoor */
+  --color-ink: #111a1f;       /* tekst en koppen */
+  --color-muted: #5b6770;     /* secundaire tekst (5,9:1 op wit, 5,4:1 op fill) */
+  --color-line: #e4e8eb;      /* haarlijnen tussen rijen */
+
+  --color-accent: #2e9e6b;      /* hoofdactie (vulling), "werkt"-marker */
+  --color-accent-700: #1f7a52;  /* groene tekst en iconen op wit, actieve nav, focusring */
+
+  /* Blauw is alleen nog informatief: positie op de kaart, info-chips, links in lopende tekst. */
   --color-primary: #0f4a66;
   --color-primary-600: #0f5f85;
-  --color-accent: #2e9e6b;
-  --color-warn: #e0a526;
-  --color-danger: #d9534f;
-  --color-bg: #f4f7f9;
-  --color-surface: #ffffff;
-  --color-ink: #1c2b33;
-  --color-muted: #55656f;
-  --color-line: #d9e1e6;
 
-  /* Donkerdere varianten voor tekst op wit/lichte vlakken (contrast >= 4,5:1).
-     Verfijning van de status- en accentkleuren, geen ander palet. */
-  --color-accent-700: #1f7a52;
+  --color-warn: #e0a526;        /* "vol", "druk" */
   --color-warn-700: #7a5200;
+  --color-danger: #d9534f;      /* "defect", fouten */
   --color-danger-700: #b03a37;
 
-  --radius-card: 14px;   /* rounded-card: vlakken */
-  --radius-button: 12px; /* rounded-button: knoppen; chips zijn rounded-full */
+  --radius-card: 20px;    /* rounded-card: gegroepeerde vlakken */
+  --radius-group: 20px;   /* rounded-group: idem, voor nieuwe code */
+  --radius-field: 14px;   /* rounded-field: invoervelden */
+  --radius-sheet: 24px;   /* rounded-sheet: bovenhoeken van sheets en kaartpaneel */
+  --radius-button: 9999px; /* rounded-button: knoppen zijn pillen */
 
-  --font-sans: -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Schaduw alleen op wat zweeft: nav, kaartknoppen, sheet, toast, kaartpaneel. */
+  --shadow-float: 0 8px 30px rgb(17 26 31 / 0.12), 0 1px 3px rgb(17 26 31 / 0.08);
+  --shadow-pin: 0 2px 6px rgb(17 26 31 / 0.3);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
 }
 
 :root {
   --radius: 14px;
 
-  /* Hoogte van de bottom nav (zonder safe-area), voor sticky balken in pagina's */
-  --nav-h: 4rem;
+  /*
+   * Zwevende navigatiebalk (AppShell). `--nav-h` is de TOTALE hoogte die de balk inneemt
+   * vanaf de onderkant van het scherm: balk (64 px) + afstand tot de onderkant
+   * (max(12 px, safe-area)). Een element dat direct boven de balk moet staan (kaartpaneel,
+   * zwevende knop, sticky actiebalk) gebruikt `bottom: calc(var(--nav-h) + 12px)`.
+   * Scrollende pagina's krijgen `padding-bottom: calc(var(--nav-h) + 40px)` van de shell.
+   */
+  --nav-bar-h: 64px;
+  --nav-gap: max(12px, env(safe-area-inset-bottom));
+  --nav-h: calc(var(--nav-bar-h) + var(--nav-gap));
+
+  /*
+   * Z-index-schaal. Gebruik `z-(--z-nav)` in Tailwind of `z-index: var(--z-nav)`.
+   * kaart (Leaflet, z-index 0) < z-float < z-nav < z-sheet-backdrop < z-sheet < z-toast
+   */
+  --z-float: 10;           /* zwevende elementen in een pagina (kaartknoppen, kaartpaneel) */
+  --z-nav: 30;             /* navigatiebalk */
+  --z-sheet-backdrop: 40;  /* donkere laag achter een sheet */
+  --z-sheet: 50;           /* sheet */
+  --z-toast: 60;           /* toast, altijd bovenaan */
 
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 150ms;

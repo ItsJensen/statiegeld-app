@@ -10,21 +10,21 @@ export interface ChipProps {
   className?: string;
 }
 
-// Lichte achtergrond + donkere tekstvariant, zodat contrast >= 4,5:1 blijft.
+// Lichte achtergrond (kleur op 12-15%) + donkere tekstvariant, zodat contrast >= 4,5:1 blijft.
 export const chipToneClasses: Record<ChipTone, string> = {
-  ok: 'bg-accent/8 text-accent-700',
-  warn: 'bg-warn/25 text-warn-700',
-  danger: 'bg-danger/15 text-danger-700',
-  info: 'bg-primary-600/10 text-primary-600',
-  neutral: 'bg-line/70 text-muted',
+  ok: 'bg-accent/12 text-accent-700',
+  warn: 'bg-warn/20 text-warn-700',
+  danger: 'bg-danger/12 text-danger-700',
+  info: 'bg-primary-600/12 text-primary-600',
+  neutral: 'bg-fill-2 text-muted',
 };
 
-/** Statische label-pil (niet klikbaar). Voor filterknoppen: gebruik een eigen <button> met chip-stijl. */
+/** Statische label-pil van 28 px (niet klikbaar). Status altijd met icoon plus tekst. */
 export function Chip({ tone = 'neutral', icon, children, className }: ChipProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-3 py-1 text-small font-semibold whitespace-nowrap',
+        'inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[13px] leading-none font-semibold whitespace-nowrap',
         chipToneClasses[tone],
         className,
       )}

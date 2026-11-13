@@ -17,18 +17,19 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
 }
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-white hover:bg-primary-600 active:bg-primary-600',
-  secondary: 'bg-surface text-primary-600 border-2 border-primary-600 hover:bg-primary-600/10 active:bg-primary-600/15',
-  ghost: 'bg-transparent text-primary-600 hover:bg-primary-600/10 active:bg-primary-600/15',
-  // Witte tekst op accent haalt 3,4:1: daarom altijd vet en minimaal 18 px (groot-tekst-regel).
-  accent: 'bg-accent text-white font-bold text-[18px] hover:bg-accent-700 active:bg-accent-700',
+  // Eén accentknop per scherm. Witte tekst op accent haalt 3,4:1: daarom altijd 17 px vet.
+  accent: 'bg-accent text-white font-bold hover:bg-accent-700 active:bg-accent-700',
+  // Stevige secundaire actie
+  primary: 'bg-ink text-white hover:bg-ink/90 active:bg-ink/80',
+  secondary: 'bg-fill text-ink hover:bg-fill-2 active:bg-fill-2',
+  ghost: 'bg-transparent text-accent-700 hover:bg-fill active:bg-fill-2',
 };
 
-const disabledStyle = 'bg-line text-muted border-transparent hover:bg-line active:bg-line';
+const disabledStyle = 'bg-fill-2 text-muted';
 
 const sizes: Record<ButtonSize, string> = {
-  md: 'min-h-12 px-5',
-  lg: 'min-h-14 px-6 text-[18px]',
+  md: 'h-13 px-6',
+  lg: 'h-14 px-7',
 };
 
 export function Button({
@@ -44,10 +45,10 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const classes = cn(
-    'inline-flex min-w-11 items-center justify-center gap-2 rounded-button font-semibold',
-    'transition-colors duration-150 ease-out select-none',
+    'inline-flex min-w-11 items-center justify-center gap-2 rounded-button text-[17px] leading-none font-semibold',
+    'transition-[background-color,transform] duration-150 ease-(--ease-soft) select-none',
     sizes[size],
-    disabled ? disabledStyle : variants[variant],
+    disabled ? disabledStyle : cn(variants[variant], 'active:scale-[0.98]'),
     fullWidth && 'w-full',
     className,
   );

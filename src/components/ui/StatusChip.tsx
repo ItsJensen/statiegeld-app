@@ -19,7 +19,7 @@ const crowdTone: Record<Crowd, ChipTone> = {
 export function StatusChip({ status, className }: { status: MachineStatus; className?: string }) {
   const Icon = status === 'working' ? CircleCheck : status === 'defect' ? CircleX : TriangleAlert;
   return (
-    <Chip tone={statusTone[status]} icon={<Icon size={16} aria-hidden />} className={className}>
+    <Chip tone={statusTone[status]} icon={<Icon size={14} aria-hidden />} className={className}>
       {statusLabel(status)}
     </Chip>
   );
@@ -28,7 +28,7 @@ export function StatusChip({ status, className }: { status: MachineStatus; class
 /** Drukte bij een automaat: kleur, icoon én tekst (Rustig / Normaal / Druk). */
 export function CrowdChip({ crowd, className }: { crowd: Crowd; className?: string }) {
   return (
-    <Chip tone={crowdTone[crowd]} icon={<Users size={16} aria-hidden />} className={className}>
+    <Chip tone={crowdTone[crowd]} icon={<Users size={14} aria-hidden />} className={className}>
       {crowdLabel(crowd)}
     </Chip>
   );
