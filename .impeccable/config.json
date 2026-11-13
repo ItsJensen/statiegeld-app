@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/features/deposit/ConnectPage.tsx"
+        ],
+        "createdAt": "2026-11-13T13:31:01.132Z",
+        "reason": "orchestrator: de vier hoekjes vormen het zoekkader van de QR-scanner (standaard scanner-affordance), geen gekleurde zijstreep op een kaart"
+      }
+    ]
+  }
+}
