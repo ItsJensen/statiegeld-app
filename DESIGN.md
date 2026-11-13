@@ -23,6 +23,7 @@ De tokennamen blijven gelijk (bestaande classes blijven werken); de waarden vera
 | `--color-line` | `#e4e8eb` | haarlijnen tussen rijen |
 | `--color-accent` | `#2e9e6b` | hoofdactie (vulling), "werkt"-marker |
 | `--color-accent-700` | `#1f7a52` | groene tekst en iconen op wit, actieve nav |
+| `--color-accent-800` | `#19634a` | tekst op de lichtgroene chip (op `fill` haalt accent-700 maar 4,3:1) |
 | `--color-primary` | `#0f4a66` | alleen nog: info-accenten |
 | `--color-primary-600` | `#0f5f85` | links in lopende tekst, "jij bent hier" |
 | `--color-warn` / `-700` | `#e0a526` / `#7a5200` | "vol", "druk" |
@@ -58,7 +59,10 @@ Geen hoofdletter-labels met letterspatiëring boven secties. Sectiekoppen zijn g
 - **Knoppen:** pilvorm, hoogte 52 px (`lg` 56 px). `accent`: groene vulling, wit, 17 px vet (de ene hoofdactie per scherm). `primary`: `ink`-vulling met witte tekst (secundaire stevige actie). `secondary`: `fill`-achtergrond met `ink`-tekst. `ghost`: alleen tekst in `accent-700`. Ingedrukt: iets donkerder plus `scale(0.98)`.
 - **Groep (was Card):** `fill`-achtergrond, radius 20 px, padding 16 px, geen rand, geen schaduw. Nooit een groep in een groep.
 - **Lijstrijen:** in een groep, gescheiden door een haarlijn (`line`) die links inspringt tot de tekst. Rij minimaal 56 px hoog. Navigerende rijen eindigen met een chevron.
-- **Chips:** pil, 28 px hoog, 13 px / 600. Altijd icoon plus tekst voor status. Tinten: lichte achtergrond (kleur op 12–15%) met de `-700`-tekstkleur.
+- **Chips:** pil, 28 px hoog, 13 px / 600. Altijd icoon plus tekst voor status. Tinten: lichte achtergrond (kleur op 12–20%) met de `-700`-tekstkleur (groen: `-800`, zodat het ook op `fill` 4,5:1 haalt).
+- **Knoppen binnen een groep:** `secondary` (fill) is daar onzichtbaar; gebruik de witte variant `surface`. Compacte actie in een rij of naast een veld: `size="sm"` (44 px).
+- **Segmentbesturing (tabs):** spoor `fill`, actief segment `ink` met witte tekst (zelfde taal als de kaartfilters), geen schaduw.
+- **Keuzerij met radio** (bv. goed doel): gekozen = groene tint op de rij plus een gevulde groene cirkel met vinkje; niet gekozen = lege cirkel met 2 px ring in `muted` (de witte cirkel op `fill` was onzichtbaar).
 - **Voortgangsbalk:** 8 px hoog, spoor `fill-2`, vulling `accent`, volledig rond.
 - **Sheet:** wit, bovenhoeken 24 px, greep (36 × 5 px, `fill-2`) bovenaan, `shadow-float`, backdrop `rgb(17 26 31 / 0.3)`.
 - **Toast:** donkere pil (`ink`, witte tekst) onderin, boven de navigatiebalk.
@@ -84,7 +88,7 @@ Paginamarge 20 px. Ritme: 32 px tussen secties, 12 px binnen een sectie.
 
 ## 6. Kaart (immersive)
 
-- Kaart over het hele scherm. Tegels: CARTO Voyager (`https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png`, attributie "© OpenStreetMap, © CARTO"), rustiger dan standaard OSM. Geen standaard zoomknoppen.
+- Kaart over het hele scherm. Tegels: standaard OpenStreetMap (attributie "© OpenStreetMap") met een rustig CSS-filter (`saturate(0.2) contrast(0.88) brightness(1.08)` op `.leaflet-tile-pane`); CARTO Voyager vraagt een API-sleutel en staat als uitgecommentarieerde optie in `MapPage.tsx`. Geen standaard zoomknoppen.
 - **Markers:** cirkel van 36 px in de statuskleur met wit icoon (vinkje, kruis, uitroepteken), witte rand van 3 px, `shadow-pin`. Aanraakdoel 44 px. Geselecteerd: 44 px. "Jij bent hier": blauwe stip (16 px, witte rand) met een lichte blauwe halo, altijd boven de andere markers.
 - **Boven:** zwevende filterpillen (Alles, Werkt, Rustig) op wit met `shadow-float`, onder de safe-area. Actief: `ink`-vulling met witte tekst.
 - **Rechts:** kolom met ronde zwevende knoppen (48 px, wit, `shadow-float`): "Mijn locatie" (centreert op de gebruiker).

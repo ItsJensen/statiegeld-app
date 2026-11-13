@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { Chip, Group, ListRow, useToast } from '../../components/ui';
+import { Button, Chip, Group, ListRow, useToast } from '../../components/ui';
 import { rewards } from '../../data/rewards';
 import { useAppStore } from '../../store/useAppStore';
 import type { Reward } from '../../types';
@@ -8,10 +8,6 @@ interface RewardListProps {
   /** 'list': niet-gesponsorde beloningen. 'shop': dezelfde data als producten, met maximaal één gesponsorde kaart. */
   mode: 'list' | 'shop';
 }
-
-// Compacte secundaire knop. Geen Button-kit: die zet eigen hoogte- en kleurklassen die cn() niet samenvoegt.
-const redeemButtonClass =
-  'inline-flex min-h-11 items-center justify-center rounded-button bg-fill px-4 text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 ease-(--ease-soft) hover:bg-fill-2 active:scale-[0.98] active:bg-fill-2 disabled:bg-fill-2 disabled:text-muted disabled:active:scale-100';
 
 export function RewardList({ mode }: RewardListProps) {
   const points = useAppStore((s) => s.points);
@@ -52,14 +48,10 @@ export function RewardList({ mode }: RewardListProps) {
               key={reward.id}
               as="li"
               title={
-                <>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   {reward.title}
-                  {reward.sponsored && (
-                    <Chip tone="neutral" className="ml-2 align-middle">
-                      Gesponsord
-                    </Chip>
-                  )}
-                </>
+                  {reward.sponsored && <Chip tone="neutral">Gesponsord</Chip>}
+                </span>
               }
               subtitle={
                 <>
@@ -76,15 +68,15 @@ export function RewardList({ mode }: RewardListProps) {
                   </Chip>
                 ) : (
                   <div className="flex flex-col items-end gap-1 text-right">
-                    <button
-                      type="button"
+                    <Button
+                      variant="surface"
+                      size="sm"
                       disabled={!canRedeem}
                       aria-describedby={canRedeem ? undefined : hintId}
                       onClick={() => handleRedeem(reward)}
-                      className={redeemButtonClass}
                     >
                       Inwisselen
-                    </button>
+                    </Button>
                     {!canRedeem && (
                       <p id={hintId} className="text-[15px] text-muted">
                         Nog {missing} punten nodig

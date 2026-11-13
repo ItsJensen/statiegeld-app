@@ -105,7 +105,7 @@ export default function StatsPage() {
                       <div
                         className={cn(
                           'w-full rounded-t-md transition-[height] duration-200 ease-(--ease-soft)',
-                          m.amount <= 0 ? 'bg-fill-2' : isCurrent ? 'bg-accent' : 'bg-accent/35',
+                          m.amount <= 0 ? 'bg-fill-2' : isCurrent ? 'bg-accent' : 'bg-accent/45',
                         )}
                         style={{ height: m.amount > 0 ? `max(4px, ${heightPct}%)` : '2px' }}
                       />

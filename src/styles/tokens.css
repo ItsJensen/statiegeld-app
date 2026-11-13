@@ -15,6 +15,7 @@
 
   --color-accent: #2e9e6b;      /* hoofdactie (vulling), "werkt"-marker */
   --color-accent-700: #1f7a52;  /* groene tekst en iconen op wit, actieve nav, focusring */
+  --color-accent-800: #19634a;  /* tekst op de lichtgroene chip (accent-700 haalt daar op fill maar 4,4:1) */
 
   /* Blauw is alleen nog informatief: positie op de kaart, info-chips, links in lopende tekst. */
   --color-primary: #0f4a66;

@@ -29,7 +29,7 @@ export function ResultView({ id, title, children, newBalance }: ResultViewProps)
           <ListRow title="Nieuw saldo" value={<strong className="text-ink">{formatEuro(newBalance)}</strong>} />
         </Group>
       </div>
-      <Button to={ROUTES.wallet} variant="primary" fullWidth>
+      <Button to={ROUTES.wallet} variant="accent" size="lg" fullWidth>
         Terug naar saldo
       </Button>
     </section>

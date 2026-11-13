@@ -21,7 +21,7 @@ export default function PayoutPage() {
   if (paidAmount !== null) {
     return (
       <ResultView id="payout-done" title="Binnen 5 seconden op je rekening" newBalance={balance}>
-        <strong>{formatEuro(paidAmount)}</strong> is onderweg naar <span className="tabular-nums">{DEMO_IBAN}</span>.
+        <strong>{formatEuro(paidAmount)}</strong> is onderweg naar <span className="whitespace-nowrap tabular-nums">{DEMO_IBAN}</span>.
       </ResultView>
     );
   }
@@ -60,30 +60,29 @@ export default function PayoutPage() {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-8" noValidate>
-      <div className="flex flex-col items-start gap-2">
-        <div className="w-full">
-          <AmountField
-            size="lg"
-            label="Bedrag"
-            value={raw}
-            onChange={(v) => {
-              setRaw(v);
+      <AmountField
+        size="lg"
+        label="Bedrag"
+        value={raw}
+        onChange={(v) => {
+          setRaw(v);
+          setError(undefined);
+        }}
+        hint="Standaard je hele saldo. Je kunt een lager bedrag invullen."
+        error={error}
+        action={
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setRaw(toInputValue(balance));
               setError(undefined);
             }}
-            hint="Standaard je hele saldo. Je kunt een lager bedrag invullen."
-            error={error}
-          />
-        </div>
-        <Button
-          variant="ghost"
-          onClick={() => {
-            setRaw(toInputValue(balance));
-            setError(undefined);
-          }}
-        >
-          Hele saldo
-        </Button>
-      </div>
+          >
+            Hele saldo
+          </Button>
+        }
+      />
 
       <div className="flex flex-col gap-2">
         <Group padded={false}>

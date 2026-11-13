@@ -8,7 +8,11 @@ export default function NotFoundPage() {
       icon={<SearchX size={40} aria-hidden />}
       title="Pagina niet gevonden"
       description="Deze pagina bestaat niet (meer). Ga terug naar het beginscherm."
-      action={<Button to={ROUTES.home}>Naar home</Button>}
+      action={
+        <Button variant="accent" to={ROUTES.home}>
+          Naar home
+        </Button>
+      }
     />
   );
 }

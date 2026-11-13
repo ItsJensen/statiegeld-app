@@ -10,9 +10,10 @@ export interface ChipProps {
   className?: string;
 }
 
-// Lichte achtergrond (kleur op 12-15%) + donkere tekstvariant, zodat contrast >= 4,5:1 blijft.
+// Lichte achtergrond (kleur op 12-20%) + donkere tekstvariant, zodat contrast >= 4,5:1 blijft, ook
+// op de fill van een Group (daarom groen met accent-800: accent-700 haalt daar 4,3:1).
 export const chipToneClasses: Record<ChipTone, string> = {
-  ok: 'bg-accent/12 text-accent-700',
+  ok: 'bg-accent/12 text-accent-800',
   warn: 'bg-warn/20 text-warn-700',
   danger: 'bg-danger/12 text-danger-700',
   info: 'bg-primary-600/12 text-primary-600',

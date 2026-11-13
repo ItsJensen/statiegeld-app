@@ -96,3 +96,45 @@ Geordend op prioriteit.
 | Data blijft bewaard na herladen en "Demo resetten" zet alles terug | gehaald | Opgeslagen saldo bleef staan na het herladen van de pagina. Reset zet saldo, punten, verpakkingen, transacties en spaardoel terug en wist nu ook de inlever-sessie. |
 | Het prototype is getest en de verbeterpunten zijn vastgelegd in `QA-rapport.md` | deels | Dit rapport bestaat en is eerlijk over wat niet is getest (geen echt toestel, geen schermlezer, geen axe-scan, geen schermafbeeldingen in de repo). |
 | Klaar om te presenteren bij oplevermoment 2 in sprint 6 (taak 6.5) | deels | De hoofdflow werkt en de bekende fouten zijn opgelost. Er is nog geen test op een echt toestel en punt 17 (geen annuleerknop) en punten 11 en 13 staan open. |
+
+## 6. Redesign v2 (R5, visuele controle en polish)
+
+Datum: 13 nov 2026. Controle van alle pagina's tegen `DESIGN.md` in de browser, met gerichte fixes.
+
+### Wat is gecontroleerd en hoe
+- Methode: `bun run dev` op poort 5173 (geen service worker), Chrome. Het venster is 1512 px breed en ca. 689 px hoog; de app staat daarin in de kolom van 430 px (schermafbeeldingen per pagina bekeken). De smalle breedte is gecontroleerd in een same-origin iframe van 375 × 740 px (tijdelijke pagina in `public/`, daarna verwijderd; op schaal 0,92 bekeken omdat het venster niet hoger werd), met een script voor overloop, afgekapte tekst, aanraakdoelen, contrast (berekend uit de gerenderde kleuren) en afstand tot de navigatiebalk.
+- Gezien op 430 px: Home, Kaart (filter Werkt, Dichtstbijzijnde, paneel in en uit, Details-sheet, review plaatsen), Koppelen, Bezig, Klaar, Saldo, Doneren (keuze, bevestiging), Uitbetalen (te hoog bedrag geeft foutmelding, deelbedrag, bevestiging), Spaardoel (wijzigen, verwijderbevestiging, nieuw), Statistieken, Beloningen (alle drie de tabs, een beloning inwisselen), Hulp (chatvraag, FAQ open, contact, Demo resetten) en de 404.
+- Gezien op 375 px: Home, Kaart (paneel uitgeklapt en Details-sheet), Koppelen, Bezig, Klaar, Saldo, Doneren, Uitbetalen, Spaardoel (alleen de lege staat "Nieuw spaardoel"), Statistieken, Beloningen (3 tabs), Hulp (bovenkant en onderkant) en de 404. Geen horizontale overloop (documentbreedte 375 op elke pagina). Onder de nav blijft na scrollen tot onderaan 40 px vrij op alle pagina's die scrollen.
+- Functie: Home, Inleveren starten, Kaart, Hier inleveren, Simuleer scan, tellen, Klaar (3,40 + 2,10 = 5,50; 14 verpakkingen, +70 punten), Doneer een deel (1,00: saldo 4,50, transactie bovenaan). Uitbetalen 1,50 gaf saldo 3,00. Review plaatsen (3,7 werd 3,8; 4 reviews). Beloning inwisselen (500 werd 400 punten). Chatvraag "hoeveel krijg ik per blikje" gaf het bedrag-antwoord. Demo resetten gaf weer 3,40 en 5 transacties.
+
+### Opgelost
+| # | Wat | Bestand |
+|---|---|---|
+| 20 | Het kaartpaneel liet bij inklappen de lijst direct verdwijnen terwijl de hoogte nog animeerde. De lijst blijft nu staan tot de animatie klaar is (gemeten: lijst weg na ca. 240 ms, ook bij herhaald openen en sluiten). | `src/features/map/MapPanel.tsx` |
+| 21 | Een klik op een radio of bedragkeuze scrolde het hele schermkader 320 px omhoog (focus op een verborgen invoer scrolt een `overflow: hidden`-kader); de navigatiebalk zweefde daarna midden in een leeg scherm. Kader is nu `overflow-clip`. | `src/app/AppShell.tsx` |
+| 22 | De "Inwisselen"-knop was onzichtbaar (fill op fill) en alleen tekst. Nu Button `size="sm"` met nieuwe variant `surface` (wit). | `RewardList.tsx`, `Button.tsx` |
+| 23 | De radio bij een goed doel was een witte cirkel op `fill`, onzichtbaar als niet gekozen. Nu ring van 2 px. | `DonatePage.tsx` |
+| 24 | Chip "Werkt/Rustig/Geverifieerd/Ingewisseld" haalde op een Group 4,28:1. Tekst nu `accent-800` (nieuw token). | `Chip.tsx`, `tokens.css` |
+| 25 | Kaartfilter rustiger gemaakt (`saturate(0.2) contrast(0.88) brightness(1.08)`): markers vallen beter op, straatnamen blijven leesbaar. | `map.css` |
+| 26 | UI-kit uitgebreid zodat `!`-overrides en losse knoppen verdwijnen: Button `size="sm"`, varianten `surface`, `danger`, `danger-ghost`; IconButton `variant="accent"` en `size={52}`; BigNumber `size`; veldklassen voor bedragvelden; ListRow `current` (aria-current, gebruikt voor jouw rij op het scoreboard). Vervangen: Inwisselen, Demo resetten, Verstuur, Verwijderen en Spaardoel verwijderen, Hele saldo, de twee links onder Koppelen. | `src/components/ui/*`, `AmountField.tsx`, `GoalPage.tsx`, `HelpPage.tsx`, `ConnectPage.tsx`, `ScoreboardPanel.tsx` |
+| 27 | Home: transactietitels werden afgekapt ("Donatie aan Egelopva…"); nu mogen ze afbreken, en met dezelfde iconen als Saldo. | `HomePage.tsx` |
+| 28 | Scoreboard: "214 verpakkingen" liet namen op 375 px op twee regels breken; nu alleen het aantal (met verborgen tekst "verpakkingen" voor de schermlezer). | `ScoreboardPanel.tsx` |
+| 29 | Tabs op Beloningen: wit segment zonder rand op `fill` was nauwelijks te zien; nu `ink` met witte tekst, zoals de kaartfilters. | `RewardsPage.tsx` |
+| 30 | Uitbetalen: "Hele saldo" stond ingesprongen onder het veld en het IBAN brak in de bevestiging midden in het nummer. Knop staat nu rechts naast het label, IBAN blijft heel. | `PayoutPage.tsx`, `AmountField.tsx` |
+| 31 | Hulp: chatvenster had een vaste hoogte (lege ruimte), 8 snelle vragen dubbelden de FAQ. Venster groeit mee (max. 320 px), 4 snelle vragen. Subpagina's kregen 16 px in plaats van 8 px ruimte onder de bovenbalk. | `HelpPage.tsx`, `AppShell.tsx` |
+| 32 | Koppelen: op 375 × 740 stond "Geen QR? Scan je bon" deels achter de nav; cameravlak lager gemaakt. | `ConnectPage.tsx` |
+| 33 | De enige knop op de 404 en na doneren of uitbetalen was zwart; nu de groene hoofdknop. Rewards-chip "Gesponsord" brak met een verkeerde inspringing. | `NotFoundPage.tsx`, `ResultView.tsx`, `RewardList.tsx` |
+
+### Open
+- Wit op `accent` (knoptekst 17 px vet) haalt 3,35:1, onder de 4,5:1 van WCAG 1.4.3 (gemeten op alle groene hoofdknoppen). `DESIGN.md` noemt dit bewust, maar `PRODUCT.md` vraagt AA. Eén tokenwijziging lost het op (bv. `#288559`, 4,6:1 met wit); niet gedaan omdat het de merkkleur verandert.
+- Staafwaarden op Statistieken: zes kolommen van ca. 44 px op 375 px. Bedragen vanaf € 100,00 per maand passen niet meer (demo-data haalt max. € 8,70).
+- Kaartfilterpillen en "Dichtstbijzijnde" zijn nog eigen `<button>`s (zwevende varianten, geen Button-variant). Snelle vragen, tabs en bedragkeuzes zijn bewust eigen schakelaars.
+- Bedragkeuzes en radio's zijn verborgen invoervelden met een eigen vorm; toetsenbordbediening is niet doorlopen.
+- Punten 11, 13 en 16 uit de lijst hierboven gelden nog (veldrand 1,1:1 op wit zonder rand is een ontwerpkeuze; focus bij routewissel; "jij bent hier" valt samen met een marker, zichtbaar op de kaart).
+
+### Niet getest
+- Echt toestel en echt 390 px-venster (alleen 430 px in de kolom en 375 × 740 px in een iframe op schaal 0,92).
+- Schermlezer (VoiceOver, TalkBack), inclusief `aria-current` en de verborgen teksten.
+- Installatieprompt en productiebuild met service worker (dev-server zonder).
+- Toetsenbordnavigatie door de hele app, hover- en focusstanden (alleen de focusring op het chatveld gezien), en contrast van alle staten (gemeten: tien pagina's in hun beginstaat plus enkele gekozen staten).
+- Kaarttegels koud offline; ander kaartfilter op een ander zoomniveau dan het standaardzoomniveau en de bij "Dichtstbijzijnde" gebruikte zoom.

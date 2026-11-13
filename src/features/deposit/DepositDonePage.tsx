@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import { Check, CircleAlert, Package, Star, Wallet } from 'lucide-react';
-import { Button, Group, ListRow } from '../../components/ui';
+import { BigNumber, Button, Group, ListRow } from '../../components/ui';
 import { ROUTES, connectPath } from '../../app/routes';
 import { formatEuro } from '../../lib/format';
 import { useDepositSession } from './depositSession';
@@ -31,9 +31,9 @@ export default function DepositDonePage() {
           <Check size={34} strokeWidth={2.6} aria-hidden="true" />
         </span>
         <h2 id="done-title">
-          <span className="block text-[44px] leading-[1.1] font-bold tracking-[-0.02em] tabular-nums">
+          <BigNumber as="span" className="block">
             {formatEuro(amount)}
-          </span>
+          </BigNumber>
           <span className="mt-1 block text-[17px] leading-snug font-normal tracking-normal text-muted">
             bijgeschreven bij {locationName}
           </span>

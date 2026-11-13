@@ -43,6 +43,17 @@ export function MapPanel({ items, current, expanded, onToggle, onPick, onDetails
   const listId = useId();
   const empty = items.length === 0;
 
+  // Bij het inklappen blijft de lijst zichtbaar tot de hoogte-animatie klaar is, anders
+  // verdwijnt hij direct terwijl het paneel nog krimpt (zichtbare sprong).
+  const [listMounted, setListMounted] = useState(expanded);
+  if (expanded && !listMounted) setListMounted(true);
+  useEffect(() => {
+    if (expanded) return;
+    const timer = window.setTimeout(() => setListMounted(false), 240);
+    return () => window.clearTimeout(timer);
+  }, [expanded]);
+  const showList = expanded || listMounted;
+
   // De ingeklapte hoogte is de natuurlijke hoogte van de samenvatting; die meten we zodat
   // het paneel er netjes naartoe en vanaf kan schuiven (height-transitie).
   useEffect(() => {
@@ -86,7 +97,7 @@ export function MapPanel({ items, current, expanded, onToggle, onPick, onDetails
           <button
             type="button"
             aria-expanded={expanded}
-            aria-controls={expanded ? listId : undefined}
+            aria-controls={showList ? listId : undefined}
             onClick={onToggle}
             className="block w-full rounded-t-sheet px-3 text-left"
           >
@@ -101,7 +112,7 @@ export function MapPanel({ items, current, expanded, onToggle, onPick, onDetails
         )}
       </div>
 
-      {expanded && (
+      {showList && (
         <div id={listId} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
           <Group as="ul" padded={false}>
             {items.map(({ location, km }) => (

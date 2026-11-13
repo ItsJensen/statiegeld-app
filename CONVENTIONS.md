@@ -72,6 +72,7 @@ Tokens staan in `src/styles/tokens.css` (waarden: `DESIGN.md` hoofdstuk 2) en zi
 | `bg-line` / `border-line` | `#e4e8eb` | haarlijnen |
 | `bg-accent` | `#2e9e6b` | hoofdactie (vulling), "werkt" |
 | `text-accent-700` | `#1f7a52` | groene tekst en iconen op wit, actieve nav, focusring |
+| `text-accent-800` | `#19634a` | tekst op de lichtgroene chip (`Chip tone="ok"`); accent-700 haalt op een Group (fill) maar 4,3:1 |
 | `text-primary` / `text-primary-600` | `#0f4a66` / `#0f5f85` | alleen informatief: links, "jij bent hier", info-chips |
 | `bg-warn`, `bg-danger` | `#e0a526`, `#d9534f` | "vol/druk", "defect/fout" |
 | `text-warn-700`, `text-danger-700` | `#7a5200`, `#b03a37` | donkere varianten voor **tekst** op wit/lichte vlakken (contrast >= 4,5:1) |
@@ -90,8 +91,11 @@ Leaflet-CSS is al globaal geladen. Gebruik voor markers `L.divIcon` (gekleurd me
 
 ```ts
 Button(props: {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'accent';   // default 'primary'. accent = hoofdactie (groen, 17px vet, max. één per scherm); primary = zwarte (ink) stevige actie; secondary = fill; ghost = groene tekst
-  size?: 'md' | 'lg';                                       // hoogte 52 / 56 px, pilvorm
+  variant?: 'primary' | 'secondary' | 'surface' | 'ghost' | 'accent' | 'danger' | 'danger-ghost';
+                                                            // default 'primary'. accent = hoofdactie (groen, 17px vet, max. één per scherm); primary = zwarte (ink) stevige actie; secondary = fill;
+                                                            // surface = wit, voor een knop BINNEN een Group (secondary is daar onzichtbaar); ghost = groene tekst;
+                                                            // danger = rood gevuld (alleen als bevestigingsstap, bv. Verwijderen); danger-ghost = rode tekst (eerste, lichte stap, bv. Demo resetten)
+  size?: 'sm' | 'md' | 'lg';                                // hoogte 44 (15 px tekst, in een rij of naast een veld) / 52 / 56 px, pilvorm
   fullWidth?: boolean;
   icon?: ReactNode;                                         // vóór de tekst
   to?: string;                                              // rendert als <Link>; met disabled wordt het een uitgeschakelde <button>
@@ -106,6 +110,7 @@ ListRow(props: {
   icon?: ReactNode;                                         // links, in een witte cirkel van 36 px (zelf aria-hidden zetten)
   value?: ReactNode;                                        // rechts, muted, tabular-nums
   children?: ReactNode;                                     // vrije inhoud rechts (chip, ...), na value en vóór de chevron
+  current?: boolean;                                        // aria-current="true": jouw rij in een lijst (bv. eigen plek op het scoreboard)
   chevron?: boolean;                                        // default true als `to` is gezet
   to?: string;                                              // rij is een <Link>
   onClick?: MouseEventHandler<HTMLElement>;                 // rij is een <button>
@@ -115,15 +120,16 @@ ListRow(props: {
    // Minimaal 56 px hoog. Gebruik binnen <Group padded={false}>. Tussen opeenvolgende rijen komt automatisch een haarlijn (CSS `.list-row + .list-row`) die inspringt tot de tekst (16 px, of 64 px met icoon).
 IconButton(props: {
   'aria-label': string;                                     // verplicht
-  variant?: 'fill' | 'floating';                            // default 'fill'; floating = wit + shadow-float (boven de kaart)
-  size?: 44 | 48;                                           // default 44
+  variant?: 'fill' | 'floating' | 'accent';                 // default 'fill'; floating = wit + shadow-float (boven de kaart); accent = groen (de hoofdactie, bv. Verstuur)
+  size?: 44 | 48 | 52;                                      // default 44; 52 staat naast een invoerveld van 52 px
   to?: string;                                              // rendert als <Link>
   children: ReactNode;                                      // het icoon (lucide, 22-24 px, aria-hidden)
   className?; onClick?, disabled?, ...                      // overige <button>-props
 })
 SectionTitle(props: { children; as?: 'h2' | 'h3'; action?: ReactNode /* rechts */; className? })   // h2 20 px / 700
-BigNumber(props: { children; as?: 'p' | 'div' | 'span'; className? })                           // 44 px / 700, tabular-nums; geef formatEuro(...) mee
+BigNumber(props: { children; as?: 'p' | 'div' | 'span'; size?: 'md' | 'sm'; className? })       // md 44 px (default) / sm 32 px, 700, tabular-nums; geef formatEuro(...) mee
 inputClassName: string; textareaClassName: string          // veldstijl: fill, geen rand, radius 14, hoogte 52 (textarea min-h-28), focusring accent-700, foutring danger-700 via aria-invalid
+amountInputClassName: string; amountInputLargeClassName: string   // bedragveld met ruimte links voor een €-teken dat erboven staat (52 px / groot 64 px, 32 px vet). Zie wallet/AmountField.
 Chip(props: { tone?: 'ok'|'warn'|'danger'|'info'|'neutral'; icon?: ReactNode; className?; children })   // statisch label, pil van 28 px, 13 px / 600
 StatusChip(props: { status: MachineStatus; className? })   // Werkt / Defect / Vol, met kleur, icoon en tekst
 CrowdChip(props: { crowd: Crowd; className? })             // Rustig / Normaal / Druk
@@ -154,6 +160,8 @@ const toast = useToast();
   <Button variant="accent" size="lg" fullWidth to={ROUTES.map}>Inleveren starten</Button>
 </section>
 ```
+
+**Geen `!`-overrides en geen losse `<button>`-elementen voor knoppen**: `cn()` is een gewone join en lost conflicterende Tailwind-klassen niet op (`h-13!` of een tweede `px-` wint alleen bij toeval). Mist een knopvorm, voeg dan een variant of `size` toe aan de UI-kit. Uitzondering: schakelaars die geen knopvorm zijn (kaartfilters, snelle vragen, tabs, bedragkeuzes) zijn eigen `<button>`s of labels met `aria-pressed`/`role`.
 
 Filterchips (klikbaar) maak je zelf als `<button>` (min-h-11) met `rounded-full` en `aria-pressed` (actief: `bg-ink text-white`, inactief: `bg-fill text-ink`); `Chip` is alleen een label. `cn(...)` voor class-namen staat in `src/lib/cn.ts`.
 

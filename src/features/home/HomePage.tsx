@@ -1,13 +1,4 @@
-import {
-  ArrowDownToLine,
-  ChartColumn,
-  ChevronRight,
-  Gift,
-  Heart,
-  Landmark,
-  type LucideIcon,
-  Target,
-} from 'lucide-react';
+import { ChartColumn, ChevronRight, Target } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import {
@@ -23,17 +14,10 @@ import {
 import { INITIAL_USER, USER_POSITION } from '../../data/constants';
 import { distanceKm, formatDate, formatDistance, formatEuro, roundCents } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
-import type { Transaction, TransactionType } from '../../types';
-
-const transactionIcon: Record<TransactionType, LucideIcon> = {
-  deposit: ArrowDownToLine,
-  donation: Heart,
-  payout: Landmark,
-  reward: Gift,
-};
+import type { Transaction } from '../../types';
+import { txMeta } from '../wallet/txMeta';
 
 function TransactionRow({ transaction }: { transaction: Transaction }) {
-  const Icon = transactionIcon[transaction.type];
   const isReward = transaction.type === 'reward';
   const amountTone = isReward
     ? 'text-muted'
@@ -43,8 +27,8 @@ function TransactionRow({ transaction }: { transaction: Transaction }) {
   return (
     <ListRow
       as="li"
-      icon={<Icon size={18} aria-hidden />}
-      title={<span className="block truncate">{transaction.label}</span>}
+      icon={txMeta[transaction.type].icon}
+      title={transaction.label}
       subtitle={formatDate(transaction.date)}
     >
       <span className={`shrink-0 text-[17px] font-semibold tabular-nums ${amountTone}`}>
@@ -118,7 +102,7 @@ export default function HomePage() {
               className="block p-4 transition-colors duration-150 hover:bg-fill-2/60 active:bg-fill-2"
             >
               <span className="flex items-center gap-3">
-                <span className="min-w-0 flex-1 truncate text-[17px] font-semibold text-ink">
+                <span className="min-w-0 flex-1 text-[17px] leading-snug font-semibold text-ink">
                   {savingsGoal.name}
                 </span>
                 <ChevronRight size={20} aria-hidden className="shrink-0 text-muted" />

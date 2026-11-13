@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { inputClassName } from '../../components/ui';
+import type { ReactNode } from 'react';
+import { amountInputClassName, amountInputLargeClassName } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { FieldError } from './FieldError';
 
@@ -12,10 +13,12 @@ interface AmountFieldProps {
   autoFocus?: boolean;
   /** `lg`: groot bedragveld (32 px) voor het hoofdbedrag van een scherm */
   size?: 'md' | 'lg';
+  /** Compacte actie rechts van het label, bv. een <Button size="sm" variant="ghost"> */
+  action?: ReactNode;
 }
 
 /** Tekstveld voor een eurobedrag, met echt label, hint en foutmelding bij het veld. */
-export function AmountField({ label, value, onChange, error, hint, autoFocus, size = 'md' }: AmountFieldProps) {
+export function AmountField({ label, value, onChange, error, hint, autoFocus, size = 'md', action }: AmountFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -24,9 +27,18 @@ export function AmountField({ label, value, onChange, error, hint, autoFocus, si
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-[15px] leading-snug font-semibold text-ink">
-        {label}
-      </label>
+      {action ? (
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <label htmlFor={id} className="text-[15px] leading-snug font-semibold text-ink">
+            {label}
+          </label>
+          <span className="-mr-3">{action}</span>
+        </div>
+      ) : (
+        <label htmlFor={id} className="text-[15px] leading-snug font-semibold text-ink">
+          {label}
+        </label>
+      )}
       <div className="relative">
         <span
           aria-hidden
@@ -48,7 +60,7 @@ export function AmountField({ label, value, onChange, error, hint, autoFocus, si
           placeholder="0,00"
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={cn(inputClassName, 'tabular-nums', large ? 'h-16! pl-12! text-[32px]! font-bold' : 'pl-9!')}
+          className={large ? amountInputLargeClassName : amountInputClassName}
         />
       </div>
       {hint && (

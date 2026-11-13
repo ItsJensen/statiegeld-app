@@ -164,7 +164,7 @@ export default function DonatePage() {
                   aria-hidden
                   className={cn(
                     'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full transition-colors duration-150',
-                    isSelected ? 'bg-accent text-white' : 'bg-surface text-transparent',
+                    isSelected ? 'bg-accent text-white' : 'bg-surface text-transparent ring-2 ring-muted/80 ring-inset',
                   )}
                 >
                   <Check size={18} strokeWidth={3} />

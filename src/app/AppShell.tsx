@@ -58,7 +58,7 @@ function ScrollToTop({ target }: { target: RefObject<HTMLElement | null> }) {
  */
 const MAIN_CLASS: Record<RouteLayout, string> = {
   root: 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(var(--nav-h)+40px)]',
-  sub: 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-[calc(var(--nav-h)+40px)]',
+  sub: 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-[calc(var(--nav-h)+40px)]',
   immersive: 'absolute inset-0 overflow-y-auto overscroll-contain',
 };
 
@@ -75,7 +75,7 @@ export default function AppShell() {
   }, [meta.title]);
 
   return (
-    <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-bg">
+    <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-clip bg-bg">
       <ScrollToTop target={mainRef} />
 
       {layout === 'sub' && (

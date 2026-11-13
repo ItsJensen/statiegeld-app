@@ -67,7 +67,7 @@ export default function RewardsPage() {
                 onClick={() => setSelected(tab.id)}
                 className={cn(
                   'min-h-11 rounded-button px-2 text-[15px] font-semibold transition-colors duration-150 ease-out',
-                  isSelected ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
+                  isSelected ? 'bg-ink text-white' : 'text-muted hover:text-ink',
                 )}
               >
                 {tab.label}

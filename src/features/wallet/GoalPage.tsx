@@ -118,22 +118,17 @@ export default function GoalPage() {
               <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
                 Annuleren
               </Button>
-              <Button
-                onClick={remove}
-                icon={<Trash2 size={18} aria-hidden />}
-                className="bg-danger-700! hover:bg-danger-700/90!"
-              >
+              <Button variant="danger" onClick={remove} icon={<Trash2 size={18} aria-hidden />}>
                 Verwijderen
               </Button>
             </div>
           </div>
         ) : (
           <Button
-            variant="ghost"
+            variant="danger-ghost"
             fullWidth
             onClick={() => setConfirmDelete(true)}
             icon={<Trash2 size={18} aria-hidden />}
-            className="text-danger-700!"
           >
             Spaardoel verwijderen
           </Button>

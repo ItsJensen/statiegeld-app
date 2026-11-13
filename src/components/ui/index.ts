@@ -12,7 +12,7 @@ export { SectionTitle } from './SectionTitle';
 export type { SectionTitleProps } from './SectionTitle';
 export { BigNumber } from './BigNumber';
 export type { BigNumberProps } from './BigNumber';
-export { inputClassName, textareaClassName } from './field';
+export { inputClassName, amountInputClassName, amountInputLargeClassName, textareaClassName } from './field';
 export { Chip } from './Chip';
 export type { ChipProps, ChipTone } from './Chip';
 export { StatusChip, CrowdChip } from './StatusChip';

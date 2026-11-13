@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ChevronDown, Info, Lightbulb, Mail, Phone, RotateCcw, Send } from 'lucide-react';
-import { Chip, Group, ListRow, SectionTitle, inputClassName, useToast } from '../../components/ui';
+import { Button, Chip, Group, IconButton, ListRow, SectionTitle, inputClassName, useToast } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { faqItems, faqOnly, tips } from '../../data/faq';
 import { useAppStore } from '../../store/useAppStore';
@@ -25,7 +25,8 @@ function createMessage(from: ChatMessage['from'], text: string, suggestions?: st
 const FALLBACK_TEXT =
   'Daar heb ik geen antwoord op. Probeer je vraag anders te stellen, of kies een van deze vragen.';
 
-const quickQuestions = faqOnly.map((item) => item.question);
+// Vier snelle vragen; de volledige lijst staat eronder bij 'Veelgestelde vragen'.
+const quickQuestions = faqOnly.slice(0, 4).map((item) => item.question);
 const fallbackSuggestions = quickQuestions.slice(0, 3);
 
 function replyTo(question: string): { text: string; suggestions?: string[] } {
@@ -82,7 +83,7 @@ export default function HelpPage() {
             role="log"
             aria-live="polite"
             aria-label="Gesprek met de assistent"
-            className="flex h-80 flex-col gap-3 overflow-y-auto"
+            className="flex max-h-80 min-h-24 flex-col gap-3 overflow-y-auto"
           >
             {messages.map((message) => (
               <div
@@ -156,14 +157,9 @@ export default function HelpPage() {
                 enterKeyHint="send"
                 className={cn(inputClassName, 'min-w-0 flex-1')}
               />
-              <button
-                type="submit"
-                aria-label="Verstuur"
-                disabled={!draft.trim()}
-                className="inline-flex size-13 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-[background-color,transform] duration-150 ease-(--ease-soft) hover:bg-accent-700 active:scale-[0.96] disabled:bg-fill-2 disabled:text-muted"
-              >
+              <IconButton type="submit" variant="accent" size={52} aria-label="Verstuur" disabled={!draft.trim()}>
                 <Send size={20} aria-hidden />
-              </button>
+              </IconButton>
             </div>
           </form>
         </div>
@@ -237,19 +233,19 @@ export default function HelpPage() {
           Zet alle gegevens van de demo terug naar de startdata: saldo, punten, transacties, spaardoel
           en reviews. Dit kun je niet ongedaan maken.
         </p>
-        <button
-          type="button"
+        <Button
+          variant="danger-ghost"
+          fullWidth
+          icon={<RotateCcw size={20} aria-hidden />}
           onClick={() => {
             resetDemo();
             // Ook een lopende of afgeronde inlever-sessie (sessionStorage) wissen.
             useDepositSession.setState({ session: null });
             toast('Demo is teruggezet naar de startdata.');
           }}
-          className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-button text-[17px] font-semibold text-danger-700 transition-colors duration-150 hover:bg-fill active:bg-fill-2"
         >
-          <RotateCcw size={20} aria-hidden />
           Demo resetten
-        </button>
+        </Button>
       </section>
     </div>
   );

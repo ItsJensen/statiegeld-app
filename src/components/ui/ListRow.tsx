@@ -22,6 +22,8 @@ export interface ListRowProps {
   onClick?: MouseEventHandler<HTMLElement>;
   /** Alleen voor statische rijen en voor <li>-wrapping: 'li' binnen <Group as="ul">. Standaard 'div'. */
   as?: 'div' | 'li';
+  /** Markeert de rij als de huidige/eigen rij (aria-current), bv. jouw plek in een ranglijst */
+  current?: boolean;
   className?: string;
   'aria-label'?: string;
 }
@@ -41,11 +43,13 @@ export function ListRow({
   to,
   onClick,
   as = 'div',
+  current,
   className,
   'aria-label': ariaLabel,
 }: ListRowProps) {
   const interactive = Boolean(to || onClick);
   const showChevron = chevron ?? Boolean(to);
+  const ariaCurrent = current ? ('true' as const) : undefined;
   const style = { '--row-inset': icon ? '64px' : '16px' } as CSSProperties;
 
   const content = (
@@ -79,6 +83,7 @@ export function ListRow({
           to={to}
           style={style}
           aria-label={ariaLabel}
+          aria-current={ariaCurrent}
           className={cn('list-row', inner, pressable, 'text-ink', className)}
         >
           {content}
@@ -91,6 +96,7 @@ export function ListRow({
         style={style}
         onClick={onClick}
         aria-label={ariaLabel}
+        aria-current={ariaCurrent}
         className={cn('list-row', inner, pressable, className)}
       >
         {content}
@@ -101,7 +107,7 @@ export function ListRow({
   // <li> (of statische div): de wrapper draagt .list-row, de link/knop vult de rij.
   if (interactive) {
     return (
-      <Wrapper style={style} className={cn('list-row', className)}>
+      <Wrapper style={style} aria-current={ariaCurrent} className={cn('list-row', className)}>
         {to ? (
           <Link to={to} aria-label={ariaLabel} className={cn(inner, pressable, 'text-ink')}>
             {content}
@@ -116,7 +122,7 @@ export function ListRow({
   }
 
   return (
-    <Wrapper style={style} aria-label={ariaLabel} className={cn('list-row', inner, className)}>
+    <Wrapper style={style} aria-label={ariaLabel} aria-current={ariaCurrent} className={cn('list-row', inner, className)}>
       {content}
     </Wrapper>
   );

@@ -18,6 +18,7 @@ export function ScoreboardPanel() {
           <ListRow
             key={entry.id}
             as="li"
+            current={entry.isUser}
             icon={
               <span aria-hidden="true" className="text-[15px] font-bold tabular-nums">
                 {index + 1}
@@ -29,7 +30,12 @@ export function ScoreboardPanel() {
                 <span className={entry.isUser ? 'font-bold' : undefined}>{entry.name}</span>
               </>
             }
-            value={`${entry.items} verpakkingen`}
+            value={
+              <>
+                {entry.items}
+                <span className="sr-only"> verpakkingen</span>
+              </>
+            }
             children={entry.isUser ? <Chip tone="info">Jij</Chip> : undefined}
           />
         ))}

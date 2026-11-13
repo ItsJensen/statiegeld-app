@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { MapPin, QrCode, TriangleAlert, CircleCheck } from 'lucide-react';
 import { Button, CrowdChip, EmptyState, Group, StatusChip, useToast } from '../../components/ui';
 import { ROUTES } from '../../app/routes';
@@ -80,9 +80,6 @@ export default function ConnectPage() {
   const distance = formatDistance(distanceKm(USER_POSITION, target));
   const busy = phase !== 'idle';
 
-  const linkClass =
-    'inline-flex min-h-11 items-center rounded-full px-3 text-[15px] font-semibold text-accent-700 transition-colors duration-150 hover:bg-fill active:bg-fill-2 disabled:text-muted disabled:opacity-60';
-
   if (requestedUnusable && requested) {
     return (
       <div className="flex flex-col gap-5">
@@ -116,9 +113,9 @@ export default function ConnectPage() {
             </Button>
           </div>
         )}
-        <Link to={ROUTES.map} className={cn(linkClass, 'self-center')}>
+        <Button variant="ghost" size="sm" to={ROUTES.map} className="self-center">
           Andere locatie kiezen
-        </Link>
+        </Button>
       </div>
     );
   }
@@ -126,7 +123,7 @@ export default function ConnectPage() {
   return (
     <div className="flex flex-col gap-4">
       <div
-        className="relative flex h-[min(300px,36dvh)] items-center justify-center overflow-hidden rounded-sheet bg-ink text-white"
+        className="relative flex h-[min(300px,30dvh)] items-center justify-center overflow-hidden rounded-sheet bg-ink text-white"
         role="img"
         aria-label="Gesimuleerd camerabeeld met een kader voor de QR-code op de automaat"
       >
@@ -187,13 +184,13 @@ export default function ConnectPage() {
       </Button>
 
       <div className="flex flex-wrap items-center justify-center gap-x-2">
-        <Link to={ROUTES.map} className={linkClass}>
+        <Button variant="ghost" size="sm" to={ROUTES.map}>
           Andere locatie kiezen
-        </Link>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
           disabled={busy}
-          className={linkClass}
           onClick={() =>
             toast('Bon scannen werkt niet in deze demo. Gebruik de knop Simuleer scan.', {
               tone: 'info',
@@ -201,7 +198,7 @@ export default function ConnectPage() {
           }
         >
           Geen QR? Scan je bon
-        </button>
+        </Button>
       </div>
     </div>
   );

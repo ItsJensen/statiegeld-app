@@ -2,8 +2,8 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../lib/cn';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'accent';
-export type ButtonSize = 'md' | 'lg';
+export type ButtonVariant = 'primary' | 'secondary' | 'surface' | 'ghost' | 'accent' | 'danger' | 'danger-ghost';
+export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
   variant?: ButtonVariant;
@@ -22,14 +22,21 @@ const variants: Record<ButtonVariant, string> = {
   // Stevige secundaire actie
   primary: 'bg-ink text-white hover:bg-ink/90 active:bg-ink/80',
   secondary: 'bg-fill text-ink hover:bg-fill-2 active:bg-fill-2',
+  // Zoals secondary, maar wit: voor een knop binnen een Group (fill), waar secondary onzichtbaar zou zijn.
+  surface: 'bg-surface text-ink hover:bg-fill-2 active:bg-fill-2',
   ghost: 'bg-transparent text-accent-700 hover:bg-fill active:bg-fill-2',
+  // Onomkeerbare actie (bv. verwijderen) na bevestiging; danger-ghost voor de eerste, lichte stap.
+  danger: 'bg-danger-700 text-white hover:bg-danger-700/90 active:bg-danger-700/80',
+  'danger-ghost': 'bg-transparent text-danger-700 hover:bg-fill active:bg-fill-2',
 };
 
 const disabledStyle = 'bg-fill-2 text-muted';
 
+// sm: compacte actie in een rij of naast een veld (44 px = minimaal aanraakdoel).
 const sizes: Record<ButtonSize, string> = {
-  md: 'h-13 px-6',
-  lg: 'h-14 px-7',
+  sm: 'h-11 px-4 text-[15px]',
+  md: 'h-13 px-6 text-[17px]',
+  lg: 'h-14 px-7 text-[17px]',
 };
 
 export function Button({
@@ -45,7 +52,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const classes = cn(
-    'inline-flex min-w-11 items-center justify-center gap-2 rounded-button text-[17px] leading-none font-semibold',
+    'inline-flex min-w-11 items-center justify-center gap-2 rounded-button leading-none font-semibold',
     'transition-[background-color,transform] duration-150 ease-(--ease-soft) select-none',
     sizes[size],
     disabled ? disabledStyle : cn(variants[variant], 'active:scale-[0.98]'),
