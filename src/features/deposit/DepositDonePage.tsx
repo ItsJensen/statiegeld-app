@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router-dom';
-import { CircleAlert, CircleCheck } from 'lucide-react';
-import { Button, Card } from '../../components/ui';
+import { Check, CircleAlert, Package, Star, Wallet } from 'lucide-react';
+import { Button, Group, ListRow } from '../../components/ui';
 import { ROUTES, connectPath } from '../../app/routes';
 import { formatEuro } from '../../lib/format';
 import { useDepositSession } from './depositSession';
@@ -17,61 +17,57 @@ export default function DepositDonePage() {
     acc[reason] = (acc[reason] ?? 0) + 1;
     return acc;
   }, {});
+  const rejectedSummary = Object.entries(rejectedByReason)
+    .map(([reason, count]) => `${count} × ${reason}, niet bijgeschreven`)
+    .join(' · ');
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card as="section" aria-labelledby="done-title" className="flex flex-col gap-1">
-        <div className="flex items-center gap-2 text-accent-700">
-          <CircleCheck aria-hidden="true" className="h-6 w-6" />
-          <span className="font-bold">Gelukt bij {locationName}</span>
-        </div>
-        <h2 id="done-title" className="text-balance text-primary">
-          {formatEuro(amount)} bijgeschreven
+    <div className="flex min-h-full flex-col gap-6">
+      <section
+        aria-labelledby="done-title"
+        className="flex flex-col items-center gap-5 pt-2 text-center"
+      >
+        <span className="flex size-16 items-center justify-center rounded-full bg-accent text-white">
+          <Check size={34} strokeWidth={2.6} aria-hidden="true" />
+        </span>
+        <h2 id="done-title">
+          <span className="block text-[44px] leading-[1.1] font-bold tracking-[-0.02em] tabular-nums">
+            {formatEuro(amount)}
+          </span>
+          <span className="mt-1 block text-[17px] leading-snug font-normal tracking-normal text-muted">
+            bijgeschreven bij {locationName}
+          </span>
         </h2>
-        <p className="text-muted">
-          Nieuw saldo: <strong className="text-ink">{formatEuro(balanceAfter)}</strong>
-        </p>
-      </Card>
+      </section>
 
-      <Card as="section" aria-labelledby="summary-title">
-        <h2 id="summary-title" className="mb-2 text-base">
-          Samenvatting
-        </h2>
-        <dl className="flex flex-col divide-y divide-line">
-          <div className="flex items-baseline justify-between py-2">
-            <dt className="text-muted">Verpakkingen geaccepteerd</dt>
-            <dd className="font-bold tabular-nums">{accepted}</dd>
-          </div>
-          <div className="flex items-baseline justify-between py-2">
-            <dt className="text-muted">Verdiende punten</dt>
-            <dd className="font-bold tabular-nums">+{points}</dd>
-          </div>
+      <section aria-label="Samenvatting">
+        <Group as="ul" padded={false}>
+          <ListRow
+            as="li"
+            icon={<Wallet size={18} aria-hidden />}
+            title="Nieuw saldo"
+            value={<span className="font-semibold text-ink">{formatEuro(balanceAfter)}</span>}
+          />
+          <ListRow
+            as="li"
+            icon={<Package size={18} aria-hidden />}
+            title="Verpakkingen"
+            value={accepted}
+          />
+          <ListRow as="li" icon={<Star size={18} aria-hidden />} title="Punten" value={`+${points}`} />
           {rejected.length > 0 && (
-            <div className="flex items-baseline justify-between py-2">
-              <dt className="text-muted">Geweigerd</dt>
-              <dd className="font-bold tabular-nums">{rejected.length}</dd>
-            </div>
+            <ListRow
+              as="li"
+              icon={<CircleAlert size={18} aria-hidden className="text-warn-700" />}
+              title="Geweigerd"
+              subtitle={rejectedSummary}
+              value={rejected.length}
+            />
           )}
-        </dl>
-      </Card>
+        </Group>
+      </section>
 
-      {rejected.length > 0 && (
-        <Card as="section" aria-labelledby="rejected-title" className="flex flex-col gap-2">
-          <h2 id="rejected-title" className="flex items-center gap-2 text-base text-danger-700">
-            <CircleAlert aria-hidden="true" className="h-5 w-5 shrink-0" />
-            Niet geaccepteerd
-          </h2>
-          <ul className="flex flex-col gap-1 text-small">
-            {Object.entries(rejectedByReason).map(([reason, count]) => (
-              <li key={reason}>
-                {count} × {reason}. Dit is niet bijgeschreven.
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      <div className="flex flex-col gap-3">
+      <div className="mt-auto flex flex-col gap-2">
         <Button variant="accent" size="lg" fullWidth to={ROUTES.donate}>
           Doneer een deel
         </Button>

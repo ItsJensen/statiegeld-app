@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
-import { Card } from '../../components/ui';
+import { BigNumber } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { useAppStore } from '../../store/useAppStore';
 import { RewardList } from './RewardList';
@@ -34,56 +34,58 @@ export default function RewardsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card as="section" aria-label="Puntensaldo">
-        <p className="text-small font-semibold text-muted">Jouw punten</p>
-        <p className="text-balance text-primary" aria-live="polite">
-          {points.toLocaleString('nl-NL')}
-        </p>
-        <p className="text-small text-muted">Je krijgt 5 punten per verpakking die je inlevert.</p>
-      </Card>
+    <div className="flex flex-col gap-8">
+      <section aria-label="Puntensaldo" className="flex flex-col gap-2">
+        <div aria-live="polite">
+          <BigNumber>{points.toLocaleString('nl-NL')}</BigNumber>
+          <p className="text-muted">punten</p>
+        </div>
+        <p className="text-[15px] text-muted">Je krijgt 5 punten per verpakking die je inlevert.</p>
+      </section>
 
-      <div
-        role="tablist"
-        aria-label="Onderdelen van beloningen"
-        onKeyDown={handleTabKeyDown}
-        className="grid grid-cols-3 gap-1 rounded-button bg-line/50 p-1"
-      >
-        {TABS.map((tab) => {
-          const isSelected = tab.id === selected;
-          return (
-            <button
-              key={tab.id}
-              ref={(element) => {
-                tabRefs.current[tab.id] = element;
-              }}
-              type="button"
-              role="tab"
-              id={`${baseId}-tab-${tab.id}`}
-              aria-selected={isSelected}
-              aria-controls={`${baseId}-panel-${tab.id}`}
-              tabIndex={isSelected ? 0 : -1}
-              onClick={() => setSelected(tab.id)}
-              className={cn(
-                'min-h-11 rounded-button px-2 text-small font-semibold transition-colors duration-150 ease-out',
-                isSelected ? 'bg-surface text-primary shadow-sm' : 'text-muted hover:text-ink',
-              )}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      <div className="flex flex-col gap-3">
+        <div
+          role="tablist"
+          aria-label="Onderdelen van beloningen"
+          onKeyDown={handleTabKeyDown}
+          className="grid grid-cols-3 gap-1 rounded-button bg-fill p-1"
+        >
+          {TABS.map((tab) => {
+            const isSelected = tab.id === selected;
+            return (
+              <button
+                key={tab.id}
+                ref={(element) => {
+                  tabRefs.current[tab.id] = element;
+                }}
+                type="button"
+                role="tab"
+                id={`${baseId}-tab-${tab.id}`}
+                aria-selected={isSelected}
+                aria-controls={`${baseId}-panel-${tab.id}`}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => setSelected(tab.id)}
+                className={cn(
+                  'min-h-11 rounded-button px-2 text-[15px] font-semibold transition-colors duration-150 ease-out',
+                  isSelected ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink',
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
 
-      <div
-        role="tabpanel"
-        id={`${baseId}-panel-${selected}`}
-        aria-labelledby={`${baseId}-tab-${selected}`}
-        tabIndex={0}
-      >
-        {selected === 'scoreboard' && <ScoreboardPanel />}
-        {selected === 'rewards' && <RewardList mode="list" />}
-        {selected === 'shop' && <RewardList mode="shop" />}
+        <div
+          role="tabpanel"
+          id={`${baseId}-panel-${selected}`}
+          aria-labelledby={`${baseId}-tab-${selected}`}
+          tabIndex={0}
+        >
+          {selected === 'scoreboard' && <ScoreboardPanel />}
+          {selected === 'rewards' && <RewardList mode="list" />}
+          {selected === 'shop' && <RewardList mode="shop" />}
+        </div>
       </div>
     </div>
   );

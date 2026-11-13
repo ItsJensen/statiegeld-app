@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { cn } from '../../lib/cn';
+import { inputClassName } from '../../components/ui';
+import { FieldError } from './FieldError';
 
 interface TextFieldProps {
   label: string;
@@ -19,8 +20,8 @@ export function TextField({ label, value, onChange, error, hint, maxLength, plac
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-semibold text-ink">
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-[15px] leading-snug font-semibold text-ink">
         {label}
       </label>
       <input
@@ -32,21 +33,14 @@ export function TextField({ label, value, onChange, error, hint, maxLength, plac
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={cn(
-          'min-h-12 w-full rounded-button border-2 bg-surface px-4 text-[18px] text-ink outline-none transition-colors duration-150 placeholder:text-muted',
-          error ? 'border-danger' : 'border-line focus:border-primary-600',
-        )}
+        className={inputClassName}
       />
       {hint && (
-        <p id={hintId} className="text-small text-muted">
+        <p id={hintId} className="text-[15px] leading-snug text-muted">
           {hint}
         </p>
       )}
-      {error && (
-        <p id={errorId} role="alert" className="text-small font-semibold text-danger-700">
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={errorId}>{error}</FieldError>}
     </div>
   );
 }

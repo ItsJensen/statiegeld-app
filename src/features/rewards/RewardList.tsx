@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { Button, Card, Chip, useToast } from '../../components/ui';
+import { Chip, Group, ListRow, useToast } from '../../components/ui';
 import { rewards } from '../../data/rewards';
 import { useAppStore } from '../../store/useAppStore';
 import type { Reward } from '../../types';
@@ -8,6 +8,10 @@ interface RewardListProps {
   /** 'list': niet-gesponsorde beloningen. 'shop': dezelfde data als producten, met maximaal één gesponsorde kaart. */
   mode: 'list' | 'shop';
 }
+
+// Compacte secundaire knop. Geen Button-kit: die zet eigen hoogte- en kleurklassen die cn() niet samenvoegt.
+const redeemButtonClass =
+  'inline-flex min-h-11 items-center justify-center rounded-button bg-fill px-4 text-[15px] font-semibold text-ink transition-[background-color,transform] duration-150 ease-(--ease-soft) hover:bg-fill-2 active:scale-[0.98] active:bg-fill-2 disabled:bg-fill-2 disabled:text-muted disabled:active:scale-100';
 
 export function RewardList({ mode }: RewardListProps) {
   const points = useAppStore((s) => s.points);
@@ -30,59 +34,69 @@ export function RewardList({ mode }: RewardListProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-small text-muted">
+      <p className="text-[15px] text-muted">
         {mode === 'list'
           ? 'Wissel je punten in voor een beloning. Elke beloning wissel je één keer in.'
           : 'Bekijk de beloningen als producten en wissel ze in met je punten.'}
       </p>
-      <ul className="flex flex-col gap-3">
+      <Group as="ul" padded={false}>
         {items.map((reward) => {
           const redeemed = redeemedRewardIds.includes(reward.id);
           const missing = Math.max(0, reward.costPoints - points);
           const canRedeem = !redeemed && missing === 0;
           const idBase = `${mode}-${reward.id}`;
-          const titleId = `${idBase}-title`;
           const hintId = `${idBase}-hint`;
 
           return (
-            <li key={reward.id}>
-              <Card as="article" aria-labelledby={titleId} className="flex flex-col gap-2">
-                <div className="flex items-start justify-between gap-3">
-                  <h2 id={titleId} className="text-base font-bold text-primary">
-                    {reward.title}
-                  </h2>
-                  {reward.sponsored && <Chip tone="neutral">Gesponsord</Chip>}
-                </div>
-                <p className="text-small text-muted">{reward.description}</p>
-                <p className="font-semibold text-ink tabular-nums">{reward.costPoints} punten</p>
-
-                {redeemed ? (
+            <ListRow
+              key={reward.id}
+              as="li"
+              title={
+                <>
+                  {reward.title}
+                  {reward.sponsored && (
+                    <Chip tone="neutral" className="ml-2 align-middle">
+                      Gesponsord
+                    </Chip>
+                  )}
+                </>
+              }
+              subtitle={
+                <>
+                  <span className="block">{reward.description}</span>
+                  <span className="block font-semibold text-ink tabular-nums">
+                    {reward.costPoints} punten
+                  </span>
+                </>
+              }
+              children={
+                redeemed ? (
                   <Chip tone="ok" icon={<Check size={16} aria-hidden="true" />}>
                     Ingewisseld
                   </Chip>
                 ) : (
-                  <div className="flex flex-col gap-1">
-                    <Button
-                      variant="primary"
-                      fullWidth
+                  <div className="flex flex-col items-end gap-1 text-right">
+                    <button
+                      type="button"
                       disabled={!canRedeem}
                       aria-describedby={canRedeem ? undefined : hintId}
                       onClick={() => handleRedeem(reward)}
+                      className={redeemButtonClass}
                     >
                       Inwisselen
-                    </Button>
+                    </button>
                     {!canRedeem && (
-                      <p id={hintId} className="text-small text-muted">
-                        Nog {missing} punten nodig.
+                      <p id={hintId} className="text-[15px] text-muted">
+                        Nog {missing} punten nodig
                       </p>
                     )}
                   </div>
-                )}
-              </Card>
-            </li>
+                )
+              }
+            />
           );
         })}
-      </ul>
+      </Group>
     </div>
   );
 }

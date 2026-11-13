@@ -1,0 +1,124 @@
+/*
+ * Kaart-specifieke stijl (DESIGN.md hoofdstuk 6). Alleen wat Tailwind-utilities niet
+ * kunnen: de Leaflet-markers (divIcon-HTML) en het plaatsen van de attributie.
+ */
+
+.map-root .leaflet-container {
+  background: var(--color-fill);
+}
+
+/* Rustigere kaartkleuren, zodat markers en paneel opvallen (OSM is van zichzelf druk). */
+.map-root .leaflet-tile-pane {
+  filter: saturate(0.4) contrast(0.92) brightness(1.06);
+}
+
+/* Leaflet zet standaard een wit vlak met rand op een divIcon; dat willen we niet. */
+.map-pin {
+  background: none;
+  border: 0;
+}
+
+/* Aanraakdoel van 44 px; de gekleurde cirkel erin is 36 px (geselecteerd 44 px). */
+.map-pin__hit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+
+.map-pin__disc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  border: 3px solid #fff;
+  border-radius: 9999px;
+  box-shadow: var(--shadow-pin);
+  color: #fff;
+  transition:
+    width var(--duration-fast) var(--ease-soft),
+    height var(--duration-fast) var(--ease-soft);
+}
+
+.map-pin__disc svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.map-pin--selected .map-pin__disc {
+  width: 44px;
+  height: 44px;
+}
+
+.map-pin--selected .map-pin__disc svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Wit op de gele "vol"-kleur haalt maar 2,1:1; daar staat een donker icoon. */
+.map-pin--full .map-pin__disc {
+  color: var(--color-ink);
+}
+
+.leaflet-marker-icon.map-pin:focus-visible {
+  outline: none;
+}
+.leaflet-marker-icon.map-pin:focus-visible .map-pin__disc {
+  outline: 2px solid var(--color-accent-700);
+  outline-offset: 3px;
+}
+
+.map-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* "Jij bent hier": blauwe stip met witte rand en een lichte halo. */
+.map-user {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: rgb(15 95 133 / 0.16);
+}
+.map-user__dot {
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  border: 3px solid #fff;
+  border-radius: 9999px;
+  background: var(--color-primary-600);
+  box-shadow: var(--shadow-pin);
+}
+
+/*
+ * Attributie: rechtsboven, onder de filterpillen, zodat het paneel en de navigatiebalk
+ * haar niet verbergen. Klein maar leesbaar (12 px, donkere tekst op wit).
+ */
+.map-root .leaflet-top.leaflet-right {
+  margin-top: calc(env(safe-area-inset-top) + 68px);
+  margin-right: 4px;
+}
+.map-root .leaflet-control-attribution {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--color-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.map-root .leaflet-control-attribution a {
+  color: var(--color-primary-600);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

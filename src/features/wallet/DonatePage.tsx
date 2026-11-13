@@ -1,13 +1,15 @@
-import { BadgeCheck, CircleCheck, Heart } from 'lucide-react';
+import { BadgeCheck, Check, Heart } from 'lucide-react';
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
 import { ROUTES } from '../../app/routes';
-import { Button, Card, Chip, EmptyState, ProgressBar } from '../../components/ui';
+import { Button, Chip, EmptyState, Group, ProgressBar } from '../../components/ui';
 import { cn } from '../../lib/cn';
-import { formatEuro } from '../../lib/format';
+import { formatEuro, roundCents } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
 import { AmountField } from './AmountField';
-import { checkAmount, toInputValue } from './amount';
+import { checkAmount, parseAmount, toInputValue } from './amount';
+import { FieldError } from './FieldError';
+import { ResultView } from './ResultView';
 
 type Choice = '0.5' | '1' | 'all' | 'custom';
 
@@ -36,29 +38,15 @@ export default function DonatePage() {
 
   if (done) {
     return (
-      <Card as="section" aria-labelledby="donate-done" className="flex flex-col items-center gap-3 py-8 text-center">
-        <span className="flex size-14 items-center justify-center rounded-full bg-accent/15 text-accent-700">
-          <CircleCheck size={32} aria-hidden />
-        </span>
-        <div role="status" className="flex flex-col gap-1">
-          <h2 id="donate-done">Bedankt voor je donatie!</h2>
-          <p>
-            Je hebt <strong>{formatEuro(done.amount)}</strong> gedoneerd aan {done.charityName}.
-          </p>
-          <p className="text-muted">
-            Je nieuwe saldo is <strong className="text-ink">{formatEuro(balance)}</strong>.
-          </p>
-        </div>
-        <Button to={ROUTES.wallet} variant="primary" fullWidth className="mt-2">
-          Terug naar saldo
-        </Button>
-      </Card>
+      <ResultView id="donate-done" title="Bedankt voor je donatie!" newBalance={balance}>
+        Je hebt <strong>{formatEuro(done.amount)}</strong> gedoneerd aan {done.charityName}.
+      </ResultView>
     );
   }
 
   if (balance <= 0) {
     return (
-      <Card>
+      <Group>
         <EmptyState
           icon={<Heart size={32} aria-hidden />}
           title="Je saldo is € 0,00"
@@ -69,7 +57,7 @@ export default function DonatePage() {
             </Button>
           }
         />
-      </Card>
+      </Group>
     );
   }
 
@@ -110,83 +98,112 @@ export default function DonatePage() {
 
   const selected = charities.find((c) => c.id === charityId);
 
+  const pickedAmount: number | null =
+    choice === 'all'
+      ? roundCents(balance)
+      : choice === 'custom'
+        ? parseAmount(custom)
+        : choice
+          ? Number(choice)
+          : null;
+  const submitLabel = pickedAmount !== null && pickedAmount > 0 ? `Doneer ${formatEuro(pickedAmount)}` : 'Doneer';
+
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+    <form onSubmit={submit} className="flex flex-col gap-8" noValidate>
       <p className="text-muted">
-        Je saldo is <strong className="text-ink">{formatEuro(balance)}</strong>. Een donatie is eenmalig; je kiest elke
-        keer zelf.
+        Je saldo is <strong className="text-ink tabular-nums">{formatEuro(balance)}</strong>. Een donatie is eenmalig;
+        je kiest elke keer zelf.
       </p>
 
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-[18px] font-bold text-primary">1. Kies een goed doel</legend>
-        {charities.map((charity) => {
-          const isSelected = charity.id === charityId;
-          return (
-            <label
-              key={charity.id}
-              className={cn(
-                'flex cursor-pointer flex-col gap-2 rounded-card border-2 bg-surface p-4 transition-colors duration-150',
-                'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary-600',
-                isSelected ? 'border-primary-600 bg-primary-600/5' : 'border-line hover:border-primary-600/50',
-              )}
-            >
-              <input
-                type="radio"
-                name="charity"
-                value={charity.id}
-                checked={isSelected}
-                onChange={() => selectCharity(charity.id)}
-                className="sr-only"
-              />
-              <span className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-primary">{charity.name}</span>
-                {charity.verified && (
-                  <Chip tone="ok" icon={<BadgeCheck size={14} aria-hidden />}>
-                    Geverifieerd
-                  </Chip>
-                )}
-              </span>
-              <span className="text-small text-muted">{charity.description}</span>
-              <ProgressBar
-                value={charity.raisedAmount}
-                max={charity.goalAmount}
-                label={`Opgehaald voor ${charity.name}`}
-              />
-              <span className="text-small tabular-nums text-muted">
-                {formatEuro(charity.raisedAmount)} van {formatEuro(charity.goalAmount)} opgehaald
-              </span>
-            </label>
-          );
-        })}
-      </fieldset>
-
-      {selected && (
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-1 text-[18px] font-bold text-primary">2. Kies een bedrag voor {selected.name}</legend>
-          <div className="grid grid-cols-2 gap-3">
-            {CHOICES.map((c) => (
+      <fieldset className="m-0 min-w-0 border-0 p-0">
+        <legend className="mb-3 p-0 text-[20px] leading-tight font-bold tracking-[-0.01em] text-ink">
+          Kies een goed doel
+        </legend>
+        <Group padded={false}>
+          {charities.map((charity) => {
+            const isSelected = charity.id === charityId;
+            return (
               <label
-                key={c.id}
+                key={charity.id}
+                style={{ '--row-inset': '16px' } as CSSProperties}
                 className={cn(
-                  'flex min-h-12 cursor-pointer items-center justify-center rounded-button border-2 px-3 text-center font-semibold transition-colors duration-150',
-                  'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary-600',
-                  choice === c.id
-                    ? 'border-primary-600 bg-primary-600/10 text-primary-600'
-                    : 'border-line bg-surface text-ink hover:border-primary-600/50',
+                  'list-row flex min-h-14 cursor-pointer items-start gap-3 p-4 transition-colors duration-150',
+                  'has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-accent-700',
+                  isSelected ? 'bg-accent/12' : 'hover:bg-fill-2/60 active:bg-fill-2',
                 )}
               >
                 <input
                   type="radio"
-                  name="amount-choice"
-                  value={c.id}
-                  checked={choice === c.id}
-                  onChange={() => selectChoice(c.id)}
+                  name="charity"
+                  value={charity.id}
+                  checked={isSelected}
+                  onChange={() => selectCharity(charity.id)}
                   className="sr-only"
                 />
-                {c.id === 'all' ? `Alles (${formatEuro(balance)})` : c.label}
+                <span className="flex min-w-0 flex-1 flex-col gap-2">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-[17px] leading-snug font-semibold text-ink">{charity.name}</span>
+                    {charity.verified && (
+                      <Chip tone="ok" icon={<BadgeCheck size={14} aria-hidden />}>
+                        Geverifieerd
+                      </Chip>
+                    )}
+                  </span>
+                  <span className="text-[15px] leading-snug text-muted">{charity.description}</span>
+                  <ProgressBar
+                    value={charity.raisedAmount}
+                    max={charity.goalAmount}
+                    label={`Opgehaald voor ${charity.name}`}
+                    className="mt-1"
+                  />
+                  <span className="text-[13px] leading-snug font-medium text-muted tabular-nums">
+                    {formatEuro(charity.raisedAmount)} van {formatEuro(charity.goalAmount)} opgehaald
+                  </span>
+                </span>
+                <span
+                  aria-hidden
+                  className={cn(
+                    'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full transition-colors duration-150',
+                    isSelected ? 'bg-accent text-white' : 'bg-surface text-transparent',
+                  )}
+                >
+                  <Check size={18} strokeWidth={3} />
+                </span>
               </label>
-            ))}
-          </div>
+            );
+          })}
+        </Group>
+      </fieldset>
+
+      {selected && (
+        <div className="flex flex-col gap-5">
+          <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
+            <legend className="mb-3 p-0 text-[20px] leading-tight font-bold tracking-[-0.01em] text-ink">
+              Kies een bedrag voor {selected.name}
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {CHOICES.map((c) => (
+                <label
+                  key={c.id}
+                  className={cn(
+                    'flex h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-4 text-center text-[17px] leading-none font-semibold tabular-nums transition-colors duration-150',
+                    'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-700',
+                    choice === c.id ? 'bg-ink text-white' : 'bg-fill text-ink hover:bg-fill-2',
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="amount-choice"
+                    value={c.id}
+                    checked={choice === c.id}
+                    onChange={() => selectChoice(c.id)}
+                    className="sr-only"
+                  />
+                  {c.id === 'all' ? `Alles (${formatEuro(balance)})` : c.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
           {choice === 'custom' && (
             <AmountField
@@ -201,23 +218,15 @@ export default function DonatePage() {
               autoFocus
             />
           )}
-          {choice !== 'custom' && error && (
-            <p role="alert" className="text-small font-semibold text-danger-700">
-              {error}
-            </p>
-          )}
+          {choice !== 'custom' && error && <FieldError>{error}</FieldError>}
 
           <Button type="submit" variant="accent" size="lg" fullWidth icon={<Heart size={20} aria-hidden />}>
-            Doneer
+            {submitLabel}
           </Button>
-        </fieldset>
+        </div>
       )}
 
-      {!selected && error && (
-        <p role="alert" className="text-small font-semibold text-danger-700">
-          {error}
-        </p>
-      )}
+      {!selected && error && <FieldError>{error}</FieldError>}
     </form>
   );
 }

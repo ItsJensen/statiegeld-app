@@ -1,7 +1,8 @@
 import { Target } from 'lucide-react';
 import { useMemo } from 'react';
 import { ROUTES } from '../../app/routes';
-import { Button, Card, ProgressBar } from '../../components/ui';
+import { Group, ListRow, ProgressBar, SectionTitle } from '../../components/ui';
+import { cn } from '../../lib/cn';
 import { formatEuro, formatMonthShort, roundCents } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
 import type { Transaction } from '../../types';
@@ -63,81 +64,101 @@ export default function StatsPage() {
   const left = savingsGoal ? roundCents(Math.max(0, savingsGoal.targetAmount - balance)) : 0;
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card as="section" aria-labelledby="totals-heading">
-        <h2 id="totals-heading" className="mb-1 text-[18px]">
-          Totalen
-        </h2>
-        <dl className="divide-y divide-line">
-          {rows.map((row) => (
-            <div key={row.label} className="flex items-baseline justify-between gap-3 py-3">
-              <dt className="text-muted">{row.label}</dt>
-              <dd className="text-[20px] font-bold tabular-nums text-primary">{row.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
+    <div className="flex flex-col gap-8">
+      <section aria-labelledby="totals-heading" className="flex flex-col gap-3">
+        <SectionTitle>
+          <span id="totals-heading">Totalen</span>
+        </SectionTitle>
+        <Group>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-5">
+            {rows.map((row) => (
+              <div key={row.label} className="flex min-w-0 flex-col gap-0.5">
+                <dt className="text-[15px] leading-snug text-muted">{row.label}</dt>
+                <dd className="m-0 text-[20px] leading-tight font-bold tracking-[-0.01em] text-ink tabular-nums">
+                  {row.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Group>
+      </section>
 
-      <Card as="section" aria-labelledby="chart-heading" className="flex flex-col gap-3">
-        <div>
-          <h2 id="chart-heading" className="text-[18px]">
-            Statiegeld per maand
-          </h2>
-          <p className="text-small text-muted">Ontvangen in de laatste 6 maanden</p>
+      <section aria-labelledby="chart-heading" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <SectionTitle>
+            <span id="chart-heading">Statiegeld per maand</span>
+          </SectionTitle>
+          <p className="text-[15px] leading-snug text-muted">Ontvangen in de laatste 6 maanden</p>
         </div>
-        <figure role="img" aria-label={chartDescription} className="m-0">
-          <div className="grid grid-cols-6 gap-2">
-            {months.map((m, i) => {
-              const heightPct = maxAmount > 0 ? (m.amount / maxAmount) * 100 : 0;
-              const isCurrent = i === months.length - 1;
-              return (
-                <div key={m.key} className="flex flex-col items-center gap-1" aria-hidden>
-                  <span className="text-[13px] font-semibold tabular-nums text-ink">{formatEuro(m.amount)}</span>
-                  <div className="flex h-28 w-full items-end">
-                    <div
-                      className={`w-full rounded-t-md transition-[height] duration-200 ease-out ${
-                        isCurrent ? 'bg-accent' : 'bg-primary-600'
-                      }`}
-                      style={{ height: m.amount > 0 ? `max(4px, ${heightPct}%)` : '2px', opacity: m.amount > 0 ? 1 : 0.35 }}
-                    />
+        <Group>
+          <figure role="img" aria-label={chartDescription} className="m-0">
+            <div className="grid grid-cols-6 gap-2">
+              {months.map((m, i) => {
+                const heightPct = maxAmount > 0 ? (m.amount / maxAmount) * 100 : 0;
+                const isCurrent = i === months.length - 1;
+                return (
+                  <div key={m.key} className="flex min-w-0 flex-col items-center gap-1.5" aria-hidden>
+                    <span className="text-[13px] leading-none font-semibold text-ink tabular-nums">
+                      {formatEuro(m.amount)}
+                    </span>
+                    <div className="flex h-28 w-full items-end">
+                      <div
+                        className={cn(
+                          'w-full rounded-t-md transition-[height] duration-200 ease-(--ease-soft)',
+                          m.amount <= 0 ? 'bg-fill-2' : isCurrent ? 'bg-accent' : 'bg-accent/35',
+                        )}
+                        style={{ height: m.amount > 0 ? `max(4px, ${heightPct}%)` : '2px' }}
+                      />
+                    </div>
+                    <span
+                      className={cn(
+                        'text-[13px] leading-none',
+                        isCurrent ? 'font-semibold text-ink' : 'font-medium text-muted',
+                      )}
+                    >
+                      {m.label}
+                    </span>
                   </div>
-                  <span className="text-small text-muted">{m.label}</span>
-                </div>
-              );
-            })}
-          </div>
-        </figure>
-      </Card>
+                );
+              })}
+            </div>
+          </figure>
+        </Group>
+      </section>
 
-      <Card as="section" aria-labelledby="goal-heading" className="flex flex-col gap-2">
-        <h2 id="goal-heading" className="text-[18px]">
-          Spaardoel
-        </h2>
-        {savingsGoal ? (
-          <>
-            <p className="font-semibold">{savingsGoal.name}</p>
-            <ProgressBar
-              value={balance}
-              max={savingsGoal.targetAmount}
-              label={`Voortgang spaardoel ${savingsGoal.name}`}
-            />
-            <p className="text-small tabular-nums text-muted">
-              {formatEuro(Math.min(balance, savingsGoal.targetAmount))} van {formatEuro(savingsGoal.targetAmount)}
-              {left > 0 ? `, nog ${formatEuro(left)} te gaan` : ', doel bereikt'}
-            </p>
-            <Button to={ROUTES.goal} variant="secondary" icon={<Target size={20} aria-hidden />}>
-              Spaardoel aanpassen
-            </Button>
-          </>
-        ) : (
-          <>
-            <p className="text-muted">Je hebt nog geen spaardoel. Stel er een in om je voortgang te volgen.</p>
-            <Button to={ROUTES.goal} variant="secondary" icon={<Target size={20} aria-hidden />}>
-              Spaardoel instellen
-            </Button>
-          </>
-        )}
-      </Card>
+      <section aria-labelledby="goal-heading" className="flex flex-col gap-3">
+        <SectionTitle>
+          <span id="goal-heading">Spaardoel</span>
+        </SectionTitle>
+        <Group padded={false}>
+          {savingsGoal ? (
+            <div className="flex flex-col gap-3 p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="min-w-0 text-[17px] font-semibold">{savingsGoal.name}</p>
+                <p className="shrink-0 text-[15px] text-muted tabular-nums">
+                  {formatEuro(Math.min(balance, savingsGoal.targetAmount))} van {formatEuro(savingsGoal.targetAmount)}
+                </p>
+              </div>
+              <ProgressBar
+                value={balance}
+                max={savingsGoal.targetAmount}
+                label={`Voortgang spaardoel ${savingsGoal.name}`}
+              />
+              <p className="text-[15px] leading-snug text-muted tabular-nums">
+                {left > 0 ? `Nog ${formatEuro(left)} te gaan` : 'Doel bereikt'}
+              </p>
+            </div>
+          ) : (
+            <p className="p-4 text-muted">Je hebt nog geen spaardoel. Stel er een in om je voortgang te volgen.</p>
+          )}
+          <div className="ml-4 h-px bg-line" aria-hidden />
+          <ListRow
+            to={ROUTES.goal}
+            icon={<Target size={20} aria-hidden />}
+            title={savingsGoal ? 'Spaardoel aanpassen' : 'Spaardoel instellen'}
+          />
+        </Group>
+      </section>
     </div>
   );
 }

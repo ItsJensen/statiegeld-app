@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { CircleAlert } from 'lucide-react';
-import { Button, Card, ProgressBar } from '../../components/ui';
+import { TriangleAlert } from 'lucide-react';
+import { BigNumber, Button, ProgressBar } from '../../components/ui';
 import { ROUTES, connectPath } from '../../app/routes';
 import { DEPOSIT_PER_ITEM } from '../../data/constants';
 import { formatEuro, roundCents } from '../../lib/format';
@@ -62,54 +62,57 @@ export default function DepositPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card as="section" aria-labelledby="count-title" className="flex flex-col gap-4">
-        <div>
-          <h2 id="count-title" className="text-base text-muted">
-            Je levert in bij {session.locationName}
-          </h2>
+    <div className="flex min-h-full flex-col gap-6">
+      <section
+        aria-labelledby="count-title"
+        className="flex flex-1 flex-col items-center justify-center gap-6 text-center"
+      >
+        <h2 id="count-title" className="text-[15px] font-normal tracking-normal text-muted">
+          Je levert in bij {session.locationName}
+        </h2>
+
+        <div aria-hidden="true">
+          <BigNumber as="div">{session.accepted}</BigNumber>
+          <div className="text-[15px] text-muted">verpakkingen geteld</div>
+          <div className="mt-4 text-[20px] leading-tight font-bold tracking-[-0.01em] text-accent-700 tabular-nums">
+            {formatEuro(amount)}
+          </div>
+          <div className="text-[13px] font-medium text-muted">statiegeld</div>
         </div>
 
-        <div className="flex items-end justify-between gap-4" aria-hidden="true">
-          <div>
-            <div className="text-balance leading-none tabular-nums text-primary">
-              {session.accepted}
-            </div>
-            <div className="mt-1 text-small text-muted">verpakkingen geteld</div>
-          </div>
-          <div className="text-right">
-            <div className="text-2xl font-bold tabular-nums text-accent-700">
-              {formatEuro(amount)}
-            </div>
-            <div className="mt-1 text-small text-muted">statiegeld</div>
-          </div>
+        <div className="flex w-full flex-col gap-3">
+          <ProgressBar
+            value={session.processed}
+            max={session.total}
+            label="Voortgang inleveren"
+            tone="accent"
+          />
+          <p className="text-[15px] text-muted">
+            {complete ? 'Alles geteld, even afronden…' : 'Blijf verpakkingen in de automaat doen.'}
+          </p>
         </div>
-
-        <ProgressBar
-          value={session.processed}
-          max={session.total}
-          label="Voortgang inleveren"
-          tone="accent"
-        />
-        <p className="text-small text-muted">
-          {complete ? 'Alles geteld, even afronden…' : 'Blijf verpakkingen in de automaat doen.'}
-        </p>
-      </Card>
+      </section>
 
       {session.rejected.length > 0 && (
-        <Card as="section" aria-labelledby="rejected-title" className="flex flex-col gap-2">
-          <h2 id="rejected-title" className="flex items-center gap-2 text-base text-danger-700">
-            <CircleAlert aria-hidden="true" className="h-5 w-5 shrink-0" />
+        <section
+          aria-labelledby="rejected-title"
+          className="flex flex-col gap-1 rounded-group bg-warn/15 p-4"
+        >
+          <h2
+            id="rejected-title"
+            className="flex items-center gap-2 text-[17px] font-semibold tracking-normal text-warn-700"
+          >
+            <TriangleAlert aria-hidden="true" size={20} className="shrink-0" />
             Geweigerd ({session.rejected.length})
           </h2>
-          <ul className="flex flex-col gap-1 text-small">
+          <ul className="flex flex-col gap-1 text-[15px] text-ink">
             {session.rejected.map((reason, i) => (
               <li key={i}>
                 Verpakking geweigerd: {reason}. Dit telt niet mee voor je saldo.
               </li>
             ))}
           </ul>
-        </Card>
+        </section>
       )}
 
       <div role="status" aria-live="polite" className="sr-only">

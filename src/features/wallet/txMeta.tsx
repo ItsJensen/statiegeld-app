@@ -4,15 +4,14 @@ import type { TransactionType } from '../../types';
 
 export interface TxMeta {
   label: string;
+  /** Icoon voor in de ronde icoonwikkel van een ListRow (die geeft de witte cirkel) */
   icon: ReactNode;
-  /** Klassen voor de ronde icoonachtergrond */
-  badge: string;
 }
 
-/** Label, icoon en kleur per transactietype. */
+/** Label en icoon per transactietype. Alleen inleveren krijgt de accentkleur. */
 export const txMeta: Record<TransactionType, TxMeta> = {
-  deposit: { label: 'Inleveren', icon: <Recycle size={20} aria-hidden />, badge: 'bg-accent/15 text-accent-700' },
-  donation: { label: 'Donatie', icon: <Heart size={20} aria-hidden />, badge: 'bg-primary-600/10 text-primary-600' },
-  payout: { label: 'Uitbetaling', icon: <Landmark size={20} aria-hidden />, badge: 'bg-primary-600/10 text-primary-600' },
-  reward: { label: 'Beloning', icon: <Gift size={20} aria-hidden />, badge: 'bg-warn/25 text-warn-700' },
+  deposit: { label: 'Inleveren', icon: <Recycle size={20} aria-hidden className="text-accent-700" /> },
+  donation: { label: 'Donatie', icon: <Heart size={20} aria-hidden /> },
+  payout: { label: 'Uitbetaling', icon: <Landmark size={20} aria-hidden /> },
+  reward: { label: 'Beloning', icon: <Gift size={20} aria-hidden /> },
 };

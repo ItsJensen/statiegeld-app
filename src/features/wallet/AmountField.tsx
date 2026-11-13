@@ -1,5 +1,7 @@
 import { useId } from 'react';
+import { inputClassName } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { FieldError } from './FieldError';
 
 interface AmountFieldProps {
   label: string;
@@ -8,27 +10,31 @@ interface AmountFieldProps {
   error?: string;
   hint?: string;
   autoFocus?: boolean;
+  /** `lg`: groot bedragveld (32 px) voor het hoofdbedrag van een scherm */
+  size?: 'md' | 'lg';
 }
 
 /** Tekstveld voor een eurobedrag, met echt label, hint en foutmelding bij het veld. */
-export function AmountField({ label, value, onChange, error, hint, autoFocus }: AmountFieldProps) {
+export function AmountField({ label, value, onChange, error, hint, autoFocus, size = 'md' }: AmountFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined;
+  const large = size === 'lg';
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-semibold text-ink">
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-[15px] leading-snug font-semibold text-ink">
         {label}
       </label>
-      <div
-        className={cn(
-          'flex min-h-12 items-center gap-2 rounded-button border-2 bg-surface px-4 transition-colors duration-150',
-          error ? 'border-danger' : 'border-line focus-within:border-primary-600',
-        )}
-      >
-        <span aria-hidden className="text-muted">
+      <div className="relative">
+        <span
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted',
+            large && 'text-[32px] font-bold',
+          )}
+        >
           €
         </span>
         <input
@@ -42,19 +48,15 @@ export function AmountField({ label, value, onChange, error, hint, autoFocus }: 
           placeholder="0,00"
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className="min-h-11 w-full bg-transparent text-[18px] text-ink outline-none placeholder:text-muted"
+          className={cn(inputClassName, 'tabular-nums', large ? 'h-16! pl-12! text-[32px]! font-bold' : 'pl-9!')}
         />
       </div>
       {hint && (
-        <p id={hintId} className="text-small text-muted">
+        <p id={hintId} className="text-[15px] leading-snug text-muted">
           {hint}
         </p>
       )}
-      {error && (
-        <p id={errorId} role="alert" className="text-small font-semibold text-danger-700">
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={errorId}>{error}</FieldError>}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { Target, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Button, Card, ProgressBar, useToast } from '../../components/ui';
+import { Button, Group, ProgressBar, SectionTitle, useToast } from '../../components/ui';
 import { formatEuro, roundCents } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
 import { AmountField } from './AmountField';
@@ -66,26 +66,24 @@ export default function GoalPage() {
   const left = savingsGoal ? roundCents(Math.max(0, savingsGoal.targetAmount - balance)) : 0;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-8">
       {savingsGoal && (
-        <Card as="section" aria-labelledby="goal-progress" className="flex flex-col gap-2">
-          <h2 id="goal-progress" className="text-[18px]">
-            {savingsGoal.name}
-          </h2>
+        <Group as="section" aria-labelledby="goal-progress" className="flex flex-col gap-3">
+          <h2 id="goal-progress">{savingsGoal.name}</h2>
           <ProgressBar
             value={balance}
             max={savingsGoal.targetAmount}
             label={`Voortgang spaardoel ${savingsGoal.name}`}
           />
-          <p className="text-small tabular-nums text-muted">
+          <p className="text-[15px] leading-snug text-muted tabular-nums">
             {formatEuro(Math.min(balance, savingsGoal.targetAmount))} van {formatEuro(savingsGoal.targetAmount)}
             {left > 0 ? `, nog ${formatEuro(left)} te gaan` : ', doel bereikt'}
           </p>
-        </Card>
+        </Group>
       )}
 
-      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-        <h2 className="text-[18px]">{savingsGoal ? 'Spaardoel wijzigen' : 'Nieuw spaardoel'}</h2>
+      <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+        <SectionTitle>{savingsGoal ? 'Spaardoel wijzigen' : 'Nieuw spaardoel'}</SectionTitle>
         <TextField
           label="Naam van je doel"
           value={name}
@@ -120,13 +118,23 @@ export default function GoalPage() {
               <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
                 Annuleren
               </Button>
-              <Button onClick={remove} icon={<Trash2 size={18} aria-hidden />}>
+              <Button
+                onClick={remove}
+                icon={<Trash2 size={18} aria-hidden />}
+                className="bg-danger-700! hover:bg-danger-700/90!"
+              >
                 Verwijderen
               </Button>
             </div>
           </div>
         ) : (
-          <Button variant="ghost" fullWidth onClick={() => setConfirmDelete(true)} icon={<Trash2 size={18} aria-hidden />}>
+          <Button
+            variant="ghost"
+            fullWidth
+            onClick={() => setConfirmDelete(true)}
+            icon={<Trash2 size={18} aria-hidden />}
+            className="text-danger-700!"
+          >
             Spaardoel verwijderen
           </Button>
         ))}

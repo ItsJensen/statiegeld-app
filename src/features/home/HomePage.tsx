@@ -1,7 +1,25 @@
-import { ArrowDownToLine, Gift, Heart, Landmark, type LucideIcon, MapPin, ChartColumn, ChevronRight } from 'lucide-react';
+import {
+  ArrowDownToLine,
+  ChartColumn,
+  ChevronRight,
+  Gift,
+  Heart,
+  Landmark,
+  type LucideIcon,
+  Target,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
-import { Button, Card, CrowdChip, ProgressBar, StatusChip } from '../../components/ui';
+import {
+  BigNumber,
+  Button,
+  CrowdChip,
+  Group,
+  ListRow,
+  ProgressBar,
+  SectionTitle,
+  StatusChip,
+} from '../../components/ui';
 import { INITIAL_USER, USER_POSITION } from '../../data/constants';
 import { distanceKm, formatDate, formatDistance, formatEuro, roundCents } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
@@ -17,27 +35,22 @@ const transactionIcon: Record<TransactionType, LucideIcon> = {
 function TransactionRow({ transaction }: { transaction: Transaction }) {
   const Icon = transactionIcon[transaction.type];
   const isReward = transaction.type === 'reward';
+  const amountTone = isReward
+    ? 'text-muted'
+    : transaction.amount > 0
+      ? 'text-accent-700'
+      : 'text-ink';
   return (
-    <li className="flex min-h-11 items-center gap-3 py-2">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-600/10 text-primary-600">
-        <Icon size={18} aria-hidden />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-small font-semibold text-ink">{transaction.label}</p>
-        <p className="text-small text-muted">{formatDate(transaction.date)}</p>
-      </div>
-      <p
-        className={
-          isReward
-            ? 'shrink-0 text-small font-semibold text-primary-600'
-            : transaction.amount > 0
-              ? 'shrink-0 text-small font-semibold text-accent-700'
-              : 'shrink-0 text-small font-semibold text-ink'
-        }
-      >
+    <ListRow
+      as="li"
+      icon={<Icon size={18} aria-hidden />}
+      title={<span className="block truncate">{transaction.label}</span>}
+      subtitle={formatDate(transaction.date)}
+    >
+      <span className={`shrink-0 text-[17px] font-semibold tabular-nums ${amountTone}`}>
         {isReward ? 'Punten' : formatEuro(transaction.amount, { signed: true })}
-      </p>
-    </li>
+      </span>
+    </ListRow>
   );
 }
 
@@ -56,116 +69,119 @@ export default function HomePage() {
   const goalRemaining = roundCents(Math.max(0, goalTarget - balance));
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-[18px] font-semibold text-ink">Hoi {INITIAL_USER.name}</p>
-
-      <Card as="section" aria-labelledby="home-balance">
-        <h2 id="home-balance" className="text-small font-semibold text-muted">
-          Je saldo
-        </h2>
-        <p className="mt-1 text-balance text-primary tabular-nums" aria-live="polite">
-          {formatEuro(balance)}
+    <div className="flex flex-col gap-8">
+      <section aria-labelledby="home-balance">
+        <p className="text-[17px] text-muted">Hoi {INITIAL_USER.name}</p>
+        <p id="home-balance" className="mt-5 text-[15px] text-muted">
+          Saldo
         </p>
-        <Button variant="accent" size="lg" fullWidth to={ROUTES.map} className="mt-4">
+        <BigNumber>
+          <span aria-live="polite">{formatEuro(balance)}</span>
+        </BigNumber>
+        <Button variant="accent" size="lg" fullWidth to={ROUTES.map} className="mt-5">
           Inleveren starten
         </Button>
-      </Card>
+      </section>
 
-      <Card as="section" aria-labelledby="home-nearest">
-        <h2 id="home-nearest" className="text-[18px] font-semibold text-primary">
-          Dichtstbijzijnde automaat
-        </h2>
+      <section className="flex flex-col gap-3">
+        <SectionTitle>Dichtbij</SectionTitle>
         {nearest ? (
-          <>
-            <p className="mt-2 font-semibold text-ink">{nearest.name}</p>
-            <p className="text-small text-muted">
-              {nearest.address} · {formatDistance(distanceKm(USER_POSITION, nearest))}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <StatusChip status={nearest.status} />
-              <CrowdChip crowd={nearest.crowd} />
-            </div>
-          </>
-        ) : (
-          <p className="mt-2 text-small text-muted">Er is nu geen werkende automaat in de buurt.</p>
-        )}
-        <Link
-          to={ROUTES.map}
-          className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-primary-600 underline-offset-2 hover:underline"
-        >
-          <MapPin size={18} aria-hidden />
-          Bekijk op de kaart
-        </Link>
-      </Card>
-
-      <Card as="section" aria-labelledby="home-goal">
-        <h2 id="home-goal" className="text-[18px] font-semibold text-primary">
-          Spaardoel
-        </h2>
-        {savingsGoal ? (
-          <>
-            <p className="mt-2 text-small text-muted">
-              {savingsGoal.name}: {formatEuro(balance)} van {formatEuro(goalTarget)}
-            </p>
-            <ProgressBar
-              className="mt-2"
-              value={balance}
-              max={goalTarget}
-              label={`Voortgang spaardoel: ${savingsGoal.name}`}
+          <Group padded={false}>
+            <ListRow
+              to={`${ROUTES.map}?loc=${encodeURIComponent(nearest.id)}`}
+              title={nearest.name}
+              subtitle={
+                <>
+                  {formatDistance(distanceKm(USER_POSITION, nearest))} van je vandaan
+                  <span className="mt-2 flex flex-wrap gap-2">
+                    <StatusChip status={nearest.status} />
+                    <CrowdChip crowd={nearest.crowd} />
+                  </span>
+                </>
+              }
+              className="py-3"
             />
-            <p className="mt-2 text-small text-muted">
-              {goalRemaining > 0 ? `Nog ${formatEuro(goalRemaining)} te gaan.` : 'Je spaardoel is bereikt.'}
-            </p>
-            <Link
-              to={ROUTES.goal}
-              className="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold text-primary-600 underline-offset-2 hover:underline"
-            >
-              Spaardoel bekijken
-              <ChevronRight size={18} aria-hidden />
-            </Link>
-          </>
+          </Group>
         ) : (
-          <>
-            <p className="mt-2 text-small text-muted">
-              Je hebt nog geen spaardoel. Stel er een in om je voortgang te volgen.
-            </p>
+          <Group>
+            <p className="text-[15px] text-muted">Er is nu geen werkende automaat in de buurt.</p>
+          </Group>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <SectionTitle>Spaardoel</SectionTitle>
+        {savingsGoal ? (
+          <Group padded={false}>
             <Link
               to={ROUTES.goal}
-              className="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold text-primary-600 underline-offset-2 hover:underline"
+              className="block p-4 transition-colors duration-150 hover:bg-fill-2/60 active:bg-fill-2"
             >
-              Spaardoel instellen
-              <ChevronRight size={18} aria-hidden />
+              <span className="flex items-center gap-3">
+                <span className="min-w-0 flex-1 truncate text-[17px] font-semibold text-ink">
+                  {savingsGoal.name}
+                </span>
+                <ChevronRight size={20} aria-hidden className="shrink-0 text-muted" />
+              </span>
+              <ProgressBar
+                className="mt-3"
+                value={balance}
+                max={goalTarget}
+                label={`Voortgang spaardoel: ${savingsGoal.name}`}
+              />
+              <span className="mt-2 block text-[15px] text-muted">
+                {goalRemaining > 0
+                  ? `Nog ${formatEuro(goalRemaining)} te gaan`
+                  : 'Je spaardoel is bereikt'}
+              </span>
             </Link>
-          </>
+          </Group>
+        ) : (
+          <Group padded={false}>
+            <ListRow
+              to={ROUTES.goal}
+              icon={<Target size={18} aria-hidden />}
+              title="Spaardoel instellen"
+              subtitle="Stel een doel in om je voortgang te volgen."
+            />
+          </Group>
         )}
-      </Card>
+      </section>
 
-      <Card as="section" aria-labelledby="home-transactions">
-        <div className="flex items-center justify-between gap-2">
-          <h2 id="home-transactions" className="text-[18px] font-semibold text-primary">
-            Laatste transacties
-          </h2>
-          <Link
-            to={ROUTES.wallet}
-            className="inline-flex min-h-11 items-center font-semibold text-primary-600 underline-offset-2 hover:underline"
-          >
-            Alles bekijken
-          </Link>
-        </div>
+      <section className="flex flex-col gap-3">
+        <SectionTitle
+          action={
+            <Link
+              to={ROUTES.wallet}
+              className="-mr-2 inline-flex min-h-11 items-center rounded-full px-2 text-[15px] font-semibold text-accent-700"
+            >
+              Alles bekijken
+            </Link>
+          }
+        >
+          Laatste activiteit
+        </SectionTitle>
         {latest.length > 0 ? (
-          <ul className="mt-2 divide-y divide-line">
+          <Group as="ul" padded={false}>
             {latest.map((transaction) => (
               <TransactionRow key={transaction.id} transaction={transaction} />
             ))}
-          </ul>
+          </Group>
         ) : (
-          <p className="mt-2 text-small text-muted">Nog geen transacties.</p>
+          <Group>
+            <p className="text-[15px] text-muted">Nog geen activiteit.</p>
+          </Group>
         )}
-      </Card>
+      </section>
 
-      <Button variant="secondary" size="md" fullWidth to={ROUTES.stats} icon={<ChartColumn size={20} aria-hidden />}>
-        Statistieken bekijken
-      </Button>
+      <Group padded={false}>
+        <ListRow
+          to={ROUTES.stats}
+          icon={<ChartColumn size={18} aria-hidden />}
+          title="Statistieken"
+          subtitle="Jouw inleveren in cijfers"
+        />
+      </Group>
     </div>
   );
 }

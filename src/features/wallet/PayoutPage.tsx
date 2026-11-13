@@ -1,13 +1,14 @@
-import { CircleCheck, Landmark } from 'lucide-react';
+import { Landmark, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ROUTES } from '../../app/routes';
-import { Button, Card, EmptyState } from '../../components/ui';
+import { Button, EmptyState, Group, ListRow } from '../../components/ui';
 import { DEMO_IBAN } from '../../data/constants';
 import { formatEuro } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
 import { AmountField } from './AmountField';
 import { checkAmount, toInputValue } from './amount';
+import { ResultView } from './ResultView';
 
 export default function PayoutPage() {
   const balance = useAppStore((s) => s.balance);
@@ -19,29 +20,15 @@ export default function PayoutPage() {
 
   if (paidAmount !== null) {
     return (
-      <Card as="section" aria-labelledby="payout-done" className="flex flex-col items-center gap-3 py-8 text-center">
-        <span className="flex size-14 items-center justify-center rounded-full bg-accent/15 text-accent-700">
-          <CircleCheck size={32} aria-hidden />
-        </span>
-        <div role="status" className="flex flex-col gap-1">
-          <h2 id="payout-done">Binnen 5 seconden op je rekening</h2>
-          <p>
-            <strong>{formatEuro(paidAmount)}</strong> is onderweg naar {DEMO_IBAN}.
-          </p>
-          <p className="text-muted">
-            Je nieuwe saldo is <strong className="text-ink">{formatEuro(balance)}</strong>.
-          </p>
-        </div>
-        <Button to={ROUTES.wallet} fullWidth className="mt-2">
-          Terug naar saldo
-        </Button>
-      </Card>
+      <ResultView id="payout-done" title="Binnen 5 seconden op je rekening" newBalance={balance}>
+        <strong>{formatEuro(paidAmount)}</strong> is onderweg naar <span className="tabular-nums">{DEMO_IBAN}</span>.
+      </ResultView>
     );
   }
 
   if (balance <= 0) {
     return (
-      <Card>
+      <Group>
         <EmptyState
           icon={<Landmark size={32} aria-hidden />}
           title="Er is niets om uit te betalen"
@@ -52,7 +39,7 @@ export default function PayoutPage() {
             </Button>
           }
         />
-      </Card>
+      </Group>
     );
   }
 
@@ -72,26 +59,23 @@ export default function PayoutPage() {
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
-      <Card className="flex flex-col gap-1">
-        <p className="text-small text-muted">Beschikbaar saldo</p>
-        <p className="text-[24px] font-bold tabular-nums text-primary">{formatEuro(balance)}</p>
-      </Card>
-
-      <div className="flex flex-col gap-2">
-        <AmountField
-          label="Bedrag"
-          value={raw}
-          onChange={(v) => {
-            setRaw(v);
-            setError(undefined);
-          }}
-          hint="Standaard je hele saldo. Je kunt een lager bedrag invullen."
-          error={error}
-        />
+    <form onSubmit={submit} className="flex flex-col gap-8" noValidate>
+      <div className="flex flex-col items-start gap-2">
+        <div className="w-full">
+          <AmountField
+            size="lg"
+            label="Bedrag"
+            value={raw}
+            onChange={(v) => {
+              setRaw(v);
+              setError(undefined);
+            }}
+            hint="Standaard je hele saldo. Je kunt een lager bedrag invullen."
+            error={error}
+          />
+        </div>
         <Button
           variant="ghost"
-          className="self-start"
           onClick={() => {
             setRaw(toInputValue(balance));
             setError(undefined);
@@ -101,11 +85,19 @@ export default function PayoutPage() {
         </Button>
       </div>
 
-      <Card className="flex flex-col gap-1">
-        <p className="text-small text-muted">Naar rekening</p>
-        <p className="font-semibold tabular-nums">{DEMO_IBAN}</p>
-        <p className="text-small text-muted">Demorekening, je kunt deze niet wijzigen.</p>
-      </Card>
+      <div className="flex flex-col gap-2">
+        <Group padded={false}>
+          <ListRow icon={<Wallet size={20} aria-hidden />} title="Beschikbaar saldo" value={formatEuro(balance)} />
+          <ListRow
+            icon={<Landmark size={20} aria-hidden />}
+            title="Naar rekening"
+            subtitle={<span className="tabular-nums">{DEMO_IBAN}</span>}
+          />
+        </Group>
+        <p className="px-1 text-[13px] leading-snug font-medium text-muted">
+          Demorekening, je kunt deze niet wijzigen.
+        </p>
+      </div>
 
       <Button type="submit" variant="accent" size="lg" fullWidth icon={<Landmark size={20} aria-hidden />}>
         Uitbetalen

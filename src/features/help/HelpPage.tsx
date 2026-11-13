@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ChevronDown, RotateCcw, Send } from 'lucide-react';
-import { Button, Card, Chip, PageHeader, useToast } from '../../components/ui';
+import { ChevronDown, Info, Lightbulb, Mail, Phone, RotateCcw, Send } from 'lucide-react';
+import { Chip, Group, ListRow, SectionTitle, inputClassName, useToast } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { faqItems, faqOnly, tips } from '../../data/faq';
 import { useAppStore } from '../../store/useAppStore';
@@ -34,8 +34,9 @@ function replyTo(question: string): { text: string; suggestions?: string[] } {
   return { text: FALLBACK_TEXT, suggestions: fallbackSuggestions };
 }
 
-const chipClass =
-  'inline-flex min-h-11 items-center rounded-full border border-primary-600 bg-surface px-4 py-2 text-left text-small font-semibold text-primary-600 transition-colors duration-150 hover:bg-primary-600/10 active:bg-primary-600/15';
+// Snelkeuze als pil van fill, minimaal 44 px hoog. Geen Chip-kit: die is alleen een label.
+const pillClass =
+  'inline-flex min-h-11 items-center rounded-full bg-fill px-4 py-2 text-left text-[15px] font-semibold text-ink transition-colors duration-150 hover:bg-fill-2 active:bg-fill-2';
 
 /** Hulppagina: chat met vaste antwoorden, FAQ, tips, contact (demo) en demo-reset. */
 export default function HelpPage() {
@@ -68,23 +69,20 @@ export default function HelpPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Hoe kunnen we helpen?"
-        description="Stel een vraag, of bekijk de veelgestelde vragen en tips."
-      />
+    <div className="flex flex-col gap-8">
+      <p className="text-[15px] text-muted">
+        Stel een vraag, of bekijk de veelgestelde vragen en tips.
+      </p>
 
-      <section aria-labelledby="help-chat-title" className="flex flex-col gap-3">
-        <h3 id="help-chat-title" className="text-lg font-bold text-primary">
-          Chat met de assistent
-        </h3>
-        <Card as="div" padded className="flex flex-col gap-4">
+      <section aria-label="Chat met de assistent" className="flex flex-col gap-3">
+        <SectionTitle>Chat met de assistent</SectionTitle>
+        <div className="flex flex-col gap-4">
           <div
             ref={logRef}
             role="log"
             aria-live="polite"
             aria-label="Gesprek met de assistent"
-            className="flex h-80 flex-col gap-3 overflow-y-auto pr-1"
+            className="flex h-80 flex-col gap-3 overflow-y-auto"
           >
             {messages.map((message) => (
               <div
@@ -96,10 +94,8 @@ export default function HelpPage() {
               >
                 <p
                   className={cn(
-                    'max-w-[85%] rounded-card px-3 py-2',
-                    message.from === 'user'
-                      ? 'bg-primary-600 text-white'
-                      : 'border border-line bg-bg text-ink',
+                    'max-w-[85%] rounded-card px-4 py-2.5',
+                    message.from === 'user' ? 'bg-ink text-white' : 'bg-fill text-ink',
                   )}
                 >
                   <span className="sr-only">{message.from === 'user' ? 'Jij: ' : 'Assistent: '}</span>
@@ -111,7 +107,7 @@ export default function HelpPage() {
                       <button
                         key={suggestion}
                         type="button"
-                        className={chipClass}
+                        className={pillClass}
                         onClick={() => sendQuestion(suggestion)}
                       >
                         {suggestion}
@@ -124,13 +120,13 @@ export default function HelpPage() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <p className="text-small text-muted">Snelle vragen</p>
+            <p className="text-[13px] font-medium text-muted">Snelle vragen</p>
             <div className="flex flex-wrap gap-2">
               {quickQuestions.map((question) => (
                 <button
                   key={question}
                   type="button"
-                  className={chipClass}
+                  className={pillClass}
                   onClick={() => sendQuestion(question)}
                 >
                   {question}
@@ -146,10 +142,10 @@ export default function HelpPage() {
               sendQuestion(draft);
             }}
           >
-            <label htmlFor="help-question" className="text-small font-semibold text-ink">
+            <label htmlFor="help-question" className="text-[15px] font-semibold text-ink">
               Stel je vraag
             </label>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2">
               <input
                 id="help-question"
                 type="text"
@@ -158,103 +154,103 @@ export default function HelpPage() {
                 placeholder="Bijv. hoeveel krijg ik per blikje?"
                 autoComplete="off"
                 enterKeyHint="send"
-                className="min-h-12 min-w-0 flex-1 rounded-button border border-line bg-surface px-3 text-ink placeholder:text-muted"
+                className={cn(inputClassName, 'min-w-0 flex-1')}
               />
-              <Button
+              <button
                 type="submit"
+                aria-label="Verstuur"
                 disabled={!draft.trim()}
-                icon={<Send size={18} aria-hidden />}
+                className="inline-flex size-13 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-[background-color,transform] duration-150 ease-(--ease-soft) hover:bg-accent-700 active:scale-[0.96] disabled:bg-fill-2 disabled:text-muted"
               >
-                Verstuur
-              </Button>
+                <Send size={20} aria-hidden />
+              </button>
             </div>
           </form>
-        </Card>
+        </div>
       </section>
 
-      <section aria-labelledby="help-faq-title" className="flex flex-col gap-3">
-        <h3 id="help-faq-title" className="text-lg font-bold text-primary">
-          Veelgestelde vragen
-        </h3>
-        <Card padded={false} className="overflow-hidden">
+      <section aria-label="Veelgestelde vragen" className="flex flex-col gap-3">
+        <SectionTitle>Veelgestelde vragen</SectionTitle>
+        <Group padded={false}>
           {faqOnly.map((item) => (
-            <details
-              key={item.id}
-              className="group border-t border-line first:border-t-0"
-            >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+            <details key={item.id} className="list-row group">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-[17px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
                 <span>{item.question}</span>
                 <ChevronDown
                   size={20}
                   aria-hidden
-                  className="shrink-0 text-primary-600 transition-transform duration-150 group-open:rotate-180"
+                  className="shrink-0 text-muted transition-transform duration-150 group-open:rotate-180"
                 />
               </summary>
               <p className="px-4 pb-4 text-ink">{item.answer}</p>
             </details>
           ))}
-        </Card>
+        </Group>
       </section>
 
-      <section aria-labelledby="help-tips-title" className="flex flex-col gap-3">
-        <h3 id="help-tips-title" className="text-lg font-bold text-primary">
-          Tips en tricks
-        </h3>
-        <Card>
-          <ul className="flex flex-col divide-y divide-line">
-            {tips.map((tip) => (
-              <li key={tip.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
-                <h4 className="font-semibold text-ink">{tip.question}</h4>
-                <p className="text-small text-ink">{tip.answer}</p>
-              </li>
-            ))}
-          </ul>
-        </Card>
+      <section aria-label="Tips en tricks" className="flex flex-col gap-3">
+        <SectionTitle>Tips en tricks</SectionTitle>
+        <Group as="ul" padded={false}>
+          {tips.map((tip) => (
+            <ListRow
+              key={tip.id}
+              as="li"
+              icon={<Lightbulb size={20} aria-hidden />}
+              title={tip.question}
+              subtitle={tip.answer}
+            />
+          ))}
+        </Group>
       </section>
 
-      <section aria-labelledby="help-contact-title" className="flex flex-col gap-3">
-        <h3 id="help-contact-title" className="text-lg font-bold text-primary">
+      <section aria-label="Contact" className="flex flex-col gap-3">
+        <SectionTitle
+          action={
+            <Chip tone="info" icon={<Info size={16} aria-hidden />}>
+              Demo: verzonnen gegevens
+            </Chip>
+          }
+        >
           Contact
-        </h3>
-        <Card className="flex flex-col gap-3">
-          <div>
-            <Chip tone="info">Demo: verzonnen gegevens</Chip>
-          </div>
-          <dl className="flex flex-col gap-2">
-            <div>
-              <dt className="text-small text-muted">E-mail</dt>
-              <dd className="font-semibold text-ink">hulp@statiegeld-demo.example</dd>
-            </div>
-            <div>
-              <dt className="text-small text-muted">Telefoon</dt>
-              <dd className="font-semibold text-ink">06 1234 5678</dd>
-            </div>
-          </dl>
-          <p className="text-small text-muted">
-            Deze gegevens zijn niet bereikbaar. In de demo wordt niemand gebeld of gemaild.
-          </p>
-        </Card>
+        </SectionTitle>
+        <Group as="ul" padded={false}>
+          <ListRow
+            as="li"
+            icon={<Mail size={20} aria-hidden />}
+            title="hulp@statiegeld-demo.example"
+            subtitle="E-mail"
+          />
+          <ListRow
+            as="li"
+            icon={<Phone size={20} aria-hidden />}
+            title="06 1234 5678"
+            subtitle="Telefoon"
+          />
+        </Group>
+        <p className="text-[15px] text-muted">
+          Deze gegevens zijn niet bereikbaar. In de demo wordt niemand gebeld of gemaild.
+        </p>
       </section>
 
-      <Card className="flex flex-col gap-3">
-        <p className="text-ink">
+      <section aria-label="Demo resetten" className="flex flex-col gap-3">
+        <p className="text-[15px] text-muted">
           Zet alle gegevens van de demo terug naar de startdata: saldo, punten, transacties, spaardoel
           en reviews. Dit kun je niet ongedaan maken.
         </p>
-        <Button
-          variant="secondary"
-          fullWidth
-          icon={<RotateCcw size={20} aria-hidden />}
+        <button
+          type="button"
           onClick={() => {
             resetDemo();
             // Ook een lopende of afgeronde inlever-sessie (sessionStorage) wissen.
             useDepositSession.setState({ session: null });
             toast('Demo is teruggezet naar de startdata.');
           }}
+          className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-button text-[17px] font-semibold text-danger-700 transition-colors duration-150 hover:bg-fill active:bg-fill-2"
         >
+          <RotateCcw size={20} aria-hidden />
           Demo resetten
-        </Button>
-      </Card>
+        </button>
+      </section>
     </div>
   );
 }

@@ -1,14 +1,18 @@
-import L from 'leaflet';
-import { Clock, MapPinOff } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { MapContainer, Marker, TileLayer } from 'react-leaflet';
-import { Button, Card, CrowdChip, EmptyState, StatusChip } from '../../components/ui';
+import type L from 'leaflet';
+import { LocateFixed, Navigation } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AttributionControl, MapContainer, Marker, TileLayer } from 'react-leaflet';
+import { useSearchParams } from 'react-router-dom';
+import { IconButton } from '../../components/ui';
 import { USER_POSITION } from '../../data/constants';
 import { cn } from '../../lib/cn';
-import { distanceKm, formatDistance, statusColor, statusLabel } from '../../lib/format';
+import { distanceKm, statusLabel } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
-import type { Location, MachineStatus } from '../../types';
+import type { Location } from '../../types';
 import { LocationSheet } from './LocationSheet';
+import { MapPanel, type MapItem } from './MapPanel';
+import { createLocationIcon, userIcon } from './markers';
+import './map.css';
 
 type FilterKey = 'all' | 'working' | 'quiet';
 
@@ -19,52 +23,72 @@ const FILTERS: { key: FilterKey; label: string }[] = [
 ];
 
 const MAP_CENTER: [number, number] = [USER_POSITION.lat, USER_POSITION.lng];
-const MAP_ZOOM = 13;
+const MAP_ZOOM = 14;
+/** Hoogte van de rij met "Dichtstbijzijnde" en "Mijn locatie" boven het paneel (48 px + 12 px) */
+const ACTION_ROW = 60;
 
-const STATUS_GLYPH: Record<MachineStatus, string> = {
-  working: '&#10003;',
-  defect: '&#10005;',
-  full: '!',
+/*
+ * DESIGN.md noemt CARTO Voyager. CARTO levert die rastertegels sinds kort alleen nog met een
+ * API-sleutel (zonder sleutel staat er een "API KEY REQUIRED"-watermerk over elke tegel).
+ * Daarom staat hier standaard OpenStreetMap; map.css maakt de kleuren rustiger. Heb je een
+ * CARTO-sleutel, zet dan CARTO_TILES in plaats van OSM_TILES.
+ */
+const OSM_TILES = {
+  url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  subdomains: 'abc',
 };
+// const CARTO_TILES = {
+//   url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?api_key=...',
+//   attribution: '&copy; OpenStreetMap, &copy; <a href="https://carto.com/attributions">CARTO</a>',
+//   subdomains: 'abcd',
+// };
+const TILES = OSM_TILES;
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+function matchesFilter(location: Location, filter: FilterKey): boolean {
+  if (filter === 'working') return location.status === 'working';
+  if (filter === 'quiet') return location.status === 'working' && location.crowd === 'quiet';
+  return true;
+}
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+interface FocusRequest {
+  lat: number;
+  lng: number;
+  /** Minimale zoom; de huidige zoom blijft behouden als die groter is */
+  minZoom: number;
+  instant?: boolean;
 }
 
 /**
- * Marker met kleur, symbool en (verborgen) tekst, zodat status niet alleen aan kleur hangt.
- * Het Leaflet-element zelf (44 px) is het aanraakdoel; de cirkel erin is 28 px.
+ * Zet het punt in het midden van het zichtbare kaartdeel: onder de filterpillen en boven het
+ * paneel (en de knoppenrij). Zo valt een geselecteerde marker nooit achter het paneel.
  */
-function createLocationIcon(location: Location, selected: boolean): L.DivIcon {
-  const color = statusColor(location.status);
-  const name = escapeHtml(`${location.name}, ${statusLabel(location.status)}`);
-  const size = selected ? 34 : 28;
-  const ring = selected ? 'box-shadow:0 0 0 4px rgba(15,74,102,.35),0 2px 6px rgba(0,0,0,.3);' : 'box-shadow:0 2px 6px rgba(0,0,0,.3);';
-  // Gele achtergrond met witte tekst haalt geen contrast: donkere tekst op "vol".
-  const glyphColor = location.status === 'full' ? '#1c2b33' : '#ffffff';
-  return L.divIcon({
-    className: 'map-pin',
-    iconSize: [44, 44],
-    iconAnchor: [22, 22],
-    html: `<span style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;">
-      <span aria-hidden="true" style="display:flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:9999px;background:${color};border:3px solid #fff;color:${glyphColor};font:700 14px/1 system-ui,sans-serif;${ring}">${STATUS_GLYPH[location.status]}</span>
-      <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;">${name}</span>
-    </span>`,
-  });
-}
+function centerWithInsets(map: L.Map, root: HTMLElement, request: FocusRequest) {
+  const mapRect = map.getContainer().getBoundingClientRect();
+  const filters = root.querySelector<HTMLElement>('[data-map-filters]');
+  const panel = root.querySelector<HTMLElement>('[data-map-panel]');
+  const summary = root.querySelector<HTMLElement>('[data-map-panel-summary]');
 
-const userIcon = L.divIcon({
-  className: 'map-pin',
-  iconSize: [28, 28],
-  iconAnchor: [14, 14],
-  html: `<span aria-hidden="true" style="display:block;width:28px;height:28px;border-radius:9999px;background:rgba(15,95,133,.2);">
-    <span style="display:block;width:16px;height:16px;margin:6px;border-radius:9999px;background:#0f5f85;border:3px solid #fff;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.35);"></span>
-  </span>`,
-});
+  const top = filters ? filters.getBoundingClientRect().bottom - mapRect.top + 8 : 0;
+  const bottom =
+    panel && summary ? mapRect.bottom - panel.getBoundingClientRect().bottom + summary.offsetHeight + ACTION_ROW : 0;
+
+  const size = map.getSize();
+  const targetY = top + Math.max(size.y - top - bottom, 0) / 2;
+  const zoom = Math.max(map.getZoom(), request.minZoom);
+  const point = map.project([request.lat, request.lng], zoom).add([0, size.y / 2 - targetY]);
+  const center = map.unproject(point, zoom);
+
+  if (request.instant || prefersReducedMotion()) {
+    map.setView(center, zoom, { animate: false });
+  } else {
+    map.flyTo(center, zoom, { duration: 0.7 });
+  }
+}
 
 function LocationMarker({
   location,
@@ -89,10 +113,19 @@ function LocationMarker({
 
 export default function MapPage() {
   const locations = useAppStore((s) => s.locations);
+  const [searchParams] = useSearchParams();
+  const locParam = searchParams.get('loc');
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const appliedParam = useRef<string | null>(null);
+  const [map, setMap] = useState<L.Map | null>(null);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [request, setRequest] = useState<FocusRequest | null>(null);
 
-  const sorted = useMemo(
+  const sorted = useMemo<MapItem[]>(
     () =>
       locations
         .map((location) => ({ location, km: distanceKm(USER_POSITION, location) }))
@@ -100,21 +133,115 @@ export default function MapPage() {
     [locations],
   );
 
-  const visible = useMemo(
+  const visible = useMemo(() => sorted.filter(({ location }) => matchesFilter(location, filter)), [sorted, filter]);
+
+  const nearestWorking = useMemo(() => sorted.find(({ location }) => location.status === 'working') ?? null, [sorted]);
+
+  // Het paneel toont de selectie, of anders de dichtstbijzijnde werkende automaat in het filter.
+  const current = useMemo(
     () =>
-      sorted.filter(({ location }) => {
-        if (filter === 'working') return location.status === 'working';
-        if (filter === 'quiet') return location.status === 'working' && location.crowd === 'quiet';
-        return true;
-      }),
-    [sorted, filter],
+      visible.find(({ location }) => location.id === selectedId) ??
+      visible.find(({ location }) => location.status === 'working') ??
+      visible[0] ??
+      null,
+    [visible, selectedId],
   );
 
-  const selected = selectedId ? (locations.find((l) => l.id === selectedId) ?? null) : null;
+  const detailLocation = detailId ? (locations.find((l) => l.id === detailId) ?? null) : null;
+
+  // Verplaatsen gebeurt na het renderen, zodat het paneel al ingeklapt is en we de
+  // juiste ruimte onder de marker kunnen meten.
+  useEffect(() => {
+    if (!map || !request || !rootRef.current) return;
+    centerWithInsets(map, rootRef.current, request);
+  }, [map, request]);
+
+  /** Selecteert, centreert de kaart en klapt het paneel in. Past het filter aan als het de locatie zou verbergen. */
+  const selectLocation = useCallback(
+    (id: string, options?: { instant?: boolean }) => {
+      const location = locations.find((l) => l.id === id);
+      if (!location) return;
+      if (!matchesFilter(location, filter)) setFilter(location.status === 'working' ? 'working' : 'all');
+      setSelectedId(id);
+      setExpanded(false);
+      setRequest({ lat: location.lat, lng: location.lng, minZoom: 15, instant: options?.instant });
+    },
+    [locations, filter],
+  );
+
+  // Eerste weergave en ?loc=<id>: centreer op de gebruiker, of selecteer de gevraagde locatie.
+  useEffect(() => {
+    if (!map) return;
+    const key = locParam ?? '';
+    if (appliedParam.current === key) return;
+    const first = appliedParam.current === null;
+    appliedParam.current = key;
+    if (locParam && locations.some((l) => l.id === locParam)) {
+      selectLocation(locParam, { instant: true });
+    } else if (first) {
+      setRequest({ ...USER_POSITION, minZoom: MAP_ZOOM, instant: true });
+    }
+  }, [map, locParam, locations, selectLocation]);
+
+  // Een tik op de kaart klapt de uitgeklapte lijst weer in.
+  useEffect(() => {
+    if (!map) return;
+    const collapse = () => setExpanded(false);
+    map.on('click', collapse);
+    return () => {
+      map.off('click', collapse);
+    };
+  }, [map]);
+
+  const changeFilter = (next: FilterKey) => {
+    setFilter(next);
+    const selected = locations.find((l) => l.id === selectedId);
+    if (selected && !matchesFilter(selected, next)) setSelectedId(null);
+  };
+
+  const goToNearest = () => {
+    if (nearestWorking) selectLocation(nearestWorking.location.id);
+  };
+
+  const goToUser = () => {
+    setExpanded(false);
+    setRequest({ ...USER_POSITION, minZoom: 15 });
+  };
+
+  const statusText = `${visible.length} ${visible.length === 1 ? 'locatie' : 'locaties'} zichtbaar`;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div role="group" aria-label="Filter locaties" className="flex flex-wrap gap-2">
+    <div ref={rootRef} className="map-root relative h-full w-full overflow-hidden">
+      <div role="region" aria-label="Kaart met statiegeldautomaten" className="absolute inset-0">
+        <MapContainer
+          ref={setMap}
+          center={MAP_CENTER}
+          zoom={MAP_ZOOM}
+          zoomControl={false}
+          attributionControl={false}
+          className="h-full w-full"
+        >
+          <TileLayer url={TILES.url} subdomains={TILES.subdomains} attribution={TILES.attribution} maxZoom={19} />
+          <AttributionControl position="topright" prefix={false} />
+          {visible.map(({ location }) => (
+            <LocationMarker
+              key={location.id}
+              location={location}
+              selected={location.id === selectedId}
+              onSelect={selectLocation}
+            />
+          ))}
+          <Marker position={MAP_CENTER} icon={userIcon} interactive={false} keyboard={false} zIndexOffset={2000} />
+        </MapContainer>
+      </div>
+
+      <div
+        role="group"
+        aria-label="Filter locaties"
+        data-map-filters
+        className="absolute left-3 z-(--z-float) flex gap-2"
+        style={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}
+      >
         {FILTERS.map(({ key, label }) => {
           const pressed = filter === key;
           return (
@@ -122,12 +249,11 @@ export default function MapPage() {
               key={key}
               type="button"
               aria-pressed={pressed}
-              onClick={() => setFilter(key)}
+              onClick={() => changeFilter(key)}
               className={cn(
-                'min-h-11 min-w-11 rounded-full border px-5 font-semibold transition-colors duration-150 ease-out',
-                pressed
-                  ? 'border-primary-600 bg-primary-600 text-white'
-                  : 'border-line bg-surface text-primary hover:bg-primary-600/10',
+                'min-h-11 min-w-11 rounded-full px-5 text-[16px] font-semibold shadow-float',
+                'transition-[background-color,color,transform] duration-150 ease-(--ease-soft) active:scale-[0.97]',
+                pressed ? 'bg-ink text-white' : 'bg-surface text-ink hover:bg-fill',
               )}
             >
               {label}
@@ -136,98 +262,56 @@ export default function MapPage() {
         })}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <div
-          role="region"
-          aria-label="Kaart met statiegeldautomaten"
-          className="relative isolate overflow-hidden rounded-card border border-line"
-        >
-          <MapContainer
-            center={MAP_CENTER}
-            zoom={MAP_ZOOM}
-            scrollWheelZoom={false}
-            className="h-[300px] w-full"
+      <div
+        className="pointer-events-none absolute inset-x-3 z-(--z-float) flex flex-col gap-3"
+        style={{ bottom: 'calc(var(--nav-h) + 8px)' }}
+      >
+        <div className="flex items-end justify-between gap-3">
+          <button
+            type="button"
+            onClick={goToNearest}
+            disabled={!nearestWorking}
+            className={cn(
+              'pointer-events-auto inline-flex h-12 items-center gap-2 rounded-button bg-surface px-5 text-[16px] font-semibold text-ink shadow-float select-none',
+              'transition-[background-color,transform] duration-150 ease-(--ease-soft) hover:bg-fill active:scale-[0.97] disabled:text-muted',
+            )}
           >
-            <TileLayer
-              url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers'
-              maxZoom={19}
-            />
-            <Marker position={MAP_CENTER} icon={userIcon} interactive={false} keyboard={false} zIndexOffset={-500} />
-            {visible.map(({ location }) => (
-              <LocationMarker
-                key={location.id}
-                location={location}
-                selected={location.id === selectedId}
-                onSelect={setSelectedId}
-              />
-            ))}
-          </MapContainer>
+            <Navigation size={20} className="text-accent-700" aria-hidden />
+            Dichtstbijzijnde
+          </button>
+          <IconButton
+            variant="floating"
+            size={48}
+            aria-label="Mijn locatie"
+            onClick={goToUser}
+            className="pointer-events-auto"
+          >
+            <LocateFixed size={24} aria-hidden />
+          </IconButton>
         </div>
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="size-3 rounded-full border-2 border-white bg-primary-600 shadow-[0_0_0_1px_var(--color-line)]" />
-            Jij bent hier
-          </span>
-          <span>Markers: &#10003; werkt, &#10005; defect, ! vol</span>
-        </p>
+
+        <MapPanel
+          items={visible}
+          current={current}
+          expanded={expanded}
+          onToggle={() => setExpanded((value) => !value)}
+          onPick={selectLocation}
+          onDetails={setDetailId}
+          onShowAll={() => setFilter('all')}
+        />
       </div>
 
-      <section aria-labelledby="map-list-title" className="flex flex-col gap-3">
-        <h2 id="map-list-title" className="text-[18px]">
-          Dichtbij
-        </h2>
-        <p role="status" className="-mt-2 text-small text-muted">
-          {visible.length === 1 ? '1 locatie' : `${visible.length} locaties`}, dichtstbijzijnde eerst
-        </p>
-
-        {visible.length === 0 ? (
-          <Card>
-            <EmptyState
-              icon={<MapPinOff size={32} aria-hidden />}
-              title="Geen locaties gevonden"
-              description="Met dit filter is er nu geen automaat beschikbaar. Probeer een ander filter."
-              action={
-                <Button variant="secondary" onClick={() => setFilter('all')}>
-                  Toon alle locaties
-                </Button>
-              }
-            />
-          </Card>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {visible.map(({ location, km }) => (
-              <Card as="li" key={location.id} padded={false}>
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  onClick={() => setSelectedId(location.id)}
-                  className="flex min-h-11 w-full flex-col gap-2 rounded-card p-4 text-left transition-colors duration-150 ease-out hover:bg-bg"
-                >
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 font-semibold text-ink">{location.name}</span>
-                    <span className="shrink-0 text-small font-semibold text-primary-600">{formatDistance(km)}</span>
-                  </span>
-                  <span className="flex flex-wrap items-center gap-2">
-                    <StatusChip status={location.status} />
-                    <CrowdChip crowd={location.crowd} />
-                  </span>
-                  <span className="flex items-center gap-1.5 text-small text-muted">
-                    <Clock size={16} aria-hidden />
-                    <span className="sr-only">Openingstijden: </span>
-                    {location.openingHours}
-                  </span>
-                </button>
-              </Card>
-            ))}
-          </ul>
-        )}
-      </section>
+      <p role="status" className="sr-only">
+        {statusText}
+      </p>
 
       <LocationSheet
-        location={selected}
-        onClose={() => setSelectedId(null)}
-        onSelectLocation={setSelectedId}
+        location={detailLocation}
+        onClose={() => setDetailId(null)}
+        onSelectLocation={(id) => {
+          setDetailId(id);
+          selectLocation(id);
+        }}
       />
     </div>
   );
