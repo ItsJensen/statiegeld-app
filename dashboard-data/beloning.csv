@@ -1,0 +1,5 @@
+beloning_id,partner_id,titel,type,waarde,voorraad
+1,1,Gratis Fristi,product,1.5,300
+2,2,€ 15 korting CanQarrier,voucher,15.0,120
+3,3,€ 10 winkeltegoed (+5%),winkeltegoed,10.5,500
+4,2,€ 20 korting CanQarrier,voucher,20.0,60

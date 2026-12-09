@@ -1,0 +1,41 @@
+locatie_id,naam,regio,type,lat,lng
+1,Albert Heijn Utrecht 1,Utrecht,supermarkt,52.052,5.093
+2,Aldi Utrecht 2,Utrecht,supermarkt,52.05696,5.11063
+3,Aldi Utrecht 3,Utrecht,supermarkt,52.09816,5.12735
+4,Lidl Utrecht 4,Utrecht,supermarkt,52.06764,5.13071
+5,Jumbo Utrecht 5,Utrecht,supermarkt,52.10585,5.10083
+6,Plus Utrecht 6,Utrecht,supermarkt,52.05818,5.10559
+7,Retourshop Utrecht,Utrecht,retourshop,52.07116,5.06521
+8,Mobiel punt Utrecht,Utrecht,evenement,52.12378,5.06946
+9,Aldi Amsterdam 1,Amsterdam,supermarkt,52.40084,4.8834
+10,Jumbo Amsterdam 2,Amsterdam,supermarkt,52.39185,4.95823
+11,Lidl Amsterdam 3,Amsterdam,supermarkt,52.35224,4.91628
+12,Jumbo Amsterdam 4,Amsterdam,supermarkt,52.38361,4.92422
+13,Jumbo Amsterdam 5,Amsterdam,supermarkt,52.37273,4.86938
+14,Aldi Amsterdam 6,Amsterdam,supermarkt,52.34757,4.87891
+15,Retourshop Amsterdam,Amsterdam,retourshop,52.39574,4.93661
+16,Mobiel punt Amsterdam,Amsterdam,evenement,52.40305,4.90806
+17,Jumbo Rotterdam 1,Rotterdam,supermarkt,51.93244,4.46748
+18,Plus Rotterdam 2,Rotterdam,supermarkt,51.89117,4.5094
+19,Lidl Rotterdam 3,Rotterdam,supermarkt,51.95183,4.46793
+20,Aldi Rotterdam 4,Rotterdam,supermarkt,51.91948,4.51069
+21,Jumbo Rotterdam 5,Rotterdam,supermarkt,51.94337,4.47066
+22,Lidl Rotterdam 6,Rotterdam,supermarkt,51.92233,4.53653
+23,Retourshop Rotterdam,Rotterdam,retourshop,51.93766,4.50181
+24,Mobiel punt Rotterdam,Rotterdam,evenement,51.93128,4.43339
+25,Lidl Den Haag 1,Den Haag,supermarkt,52.04026,4.32665
+26,Jumbo Den Haag 2,Den Haag,supermarkt,52.08061,4.25277
+27,Aldi Den Haag 3,Den Haag,supermarkt,52.08872,4.25834
+28,Aldi Den Haag 4,Den Haag,supermarkt,52.11348,4.31187
+29,Plus Den Haag 5,Den Haag,supermarkt,52.1103,4.3398
+30,Aldi Den Haag 6,Den Haag,supermarkt,52.11576,4.25028
+31,Retourshop Den Haag,Den Haag,retourshop,52.10085,4.3319
+32,Mobiel punt Den Haag,Den Haag,evenement,52.08398,4.27181
+33,Lidl Eindhoven 1,Eindhoven,supermarkt,51.47715,5.53147
+34,Plus Eindhoven 2,Eindhoven,supermarkt,51.43192,5.5006
+35,Lidl Eindhoven 3,Eindhoven,supermarkt,51.40968,5.44696
+36,Jumbo Eindhoven 4,Eindhoven,supermarkt,51.44708,5.42086
+37,Albert Heijn Eindhoven 5,Eindhoven,supermarkt,51.47243,5.52316
+38,Lidl Eindhoven 6,Eindhoven,supermarkt,51.41714,5.43588
+39,Retourshop Eindhoven,Eindhoven,retourshop,51.43781,5.51415
+40,Mobiel punt Eindhoven,Eindhoven,evenement,51.40775,5.47173
