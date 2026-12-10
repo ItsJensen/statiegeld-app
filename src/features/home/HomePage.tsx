@@ -1,4 +1,5 @@
-import { ChartColumn, ChevronRight, Target } from 'lucide-react';
+import { ChartColumn, ChevronRight, Pencil, Target } from 'lucide-react';
+import { useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
 import {
@@ -9,9 +10,12 @@ import {
   ListRow,
   ProgressBar,
   SectionTitle,
+  Sheet,
   StatusChip,
+  inputClassName,
+  useToast,
 } from '../../components/ui';
-import { INITIAL_USER, USER_POSITION } from '../../data/constants';
+import { USER_POSITION } from '../../data/constants';
 import { distanceKm, formatDate, formatDistance, formatEuro, roundCents } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
 import type { Transaction } from '../../types';
@@ -38,7 +42,68 @@ function TransactionRow({ transaction }: { transaction: Transaction }) {
   );
 }
 
+function NameSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const current = useAppStore((s) => s.userName);
+  const setUserName = useAppStore((s) => s.setUserName);
+  const toast = useToast();
+  const id = useId();
+  const [value, setValue] = useState(current);
+  const [error, setError] = useState<string>();
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    const result = setUserName(value);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    toast('Je naam is opgeslagen.');
+    onClose();
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Je naam">
+      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={id} className="text-[15px] font-semibold text-ink">
+            Hoe mogen we je noemen?
+          </label>
+          <input
+            id={id}
+            type="text"
+            autoComplete="given-name"
+            autoCapitalize="words"
+            maxLength={30}
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+              if (e.target.value.trim()) setError(undefined);
+            }}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : `${id}-hint`}
+            className={inputClassName}
+          />
+          {error ? (
+            <p id={`${id}-error`} role="alert" className="text-[15px] text-danger-700">
+              {error}
+            </p>
+          ) : (
+            <p id={`${id}-hint`} className="text-[15px] text-muted">
+              Je naam staat op het startscherm, in de ranglijst en bij je reviews.
+            </p>
+          )}
+        </div>
+        <Button type="submit" variant="accent" size="lg" fullWidth>
+          Opslaan
+        </Button>
+      </form>
+    </Sheet>
+  );
+}
+
 export default function HomePage() {
+  const userName = useAppStore((s) => s.userName);
+  const [nameOpen, setNameOpen] = useState(false);
   const balance = useAppStore((s) => s.balance);
   const transactions = useAppStore((s) => s.transactions);
   const savingsGoal = useAppStore((s) => s.savingsGoal);
@@ -55,7 +120,16 @@ export default function HomePage() {
   return (
     <div className="flex flex-col gap-8">
       <section aria-labelledby="home-balance">
-        <p className="text-[17px] text-muted">Hoi {INITIAL_USER.name}</p>
+        <button
+          type="button"
+          onClick={() => setNameOpen(true)}
+          aria-label={`Hoi ${userName}. Naam wijzigen`}
+          className="-mx-2 -my-1 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[17px] text-muted transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-700"
+        >
+          Hoi {userName}
+          <Pencil size={16} aria-hidden />
+        </button>
+        {nameOpen && <NameSheet open onClose={() => setNameOpen(false)} />}
         <p id="home-balance" className="mt-5 text-[15px] text-muted">
           Saldo
         </p>

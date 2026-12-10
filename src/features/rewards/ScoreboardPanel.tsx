@@ -4,10 +4,11 @@ import { useAppStore } from '../../store/useAppStore';
 
 export function ScoreboardPanel() {
   const totalItems = useAppStore((s) => s.totalItems);
+  const userName = useAppStore((s) => s.userName);
 
   // De eigen rij gebruikt het actuele aantal uit de store, daarna opnieuw sorteren.
   const ranked = leaderboard
-    .map((entry) => (entry.isUser ? { ...entry, items: totalItems } : entry))
+    .map((entry) => (entry.isUser ? { ...entry, name: userName, items: totalItems } : entry))
     .sort((a, b) => b.items - a.items);
 
   return (

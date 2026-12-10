@@ -12,6 +12,7 @@ export type ActionResult = { ok: boolean; error?: string };
 export type NewReview = Omit<Review, 'id' | 'date'>;
 
 export interface AppState {
+  userName: string;
   balance: number;
   points: number;
   totalItems: number;
@@ -29,6 +30,8 @@ export interface AppActions {
   donate: (charityId: string, amount: number) => ActionResult;
   /** Betaalt uit naar de (nep)rekening. Weigert bedragen <= 0 en boven het saldo. */
   payout: (amount: number) => ActionResult;
+  /** Zet de naam van de gebruiker (bijgesneden, max. 30 tekens). Lege naam wordt geweigerd. */
+  setUserName: (name: string) => ActionResult;
   setSavingsGoal: (goal: SavingsGoal | null) => void;
   /** Wisselt een beloning in met punten. Weigert te weinig punten of een al ingewisselde beloning. */
   redeemReward: (rewardId: string) => ActionResult;
@@ -42,6 +45,7 @@ export type AppStore = AppState & AppActions;
 
 function createInitialState(): AppState {
   return {
+    userName: INITIAL_USER.name,
     balance: INITIAL_USER.balance,
     points: INITIAL_USER.points,
     totalItems: INITIAL_USER.totalItems,
@@ -134,6 +138,13 @@ export const useAppStore = create<AppStore>()(
         return { ok: true };
       },
 
+      setUserName: (name) => {
+        const clean = name.trim().replace(/\s+/g, ' ').slice(0, 30);
+        if (!clean) return { ok: false, error: 'Vul je naam in.' };
+        set({ userName: clean });
+        return { ok: true };
+      },
+
       setSavingsGoal: (goal) => set({ savingsGoal: goal }),
 
       redeemReward: (rewardId) => {
@@ -175,13 +186,17 @@ export const useAppStore = create<AppStore>()(
         }));
       },
 
-      resetDemo: () => set(createInitialState()),
+      // Naam blijft bewaard bij het resetten van de demo.
+      resetDemo: () => set((s) => ({ ...createInitialState(), userName: s.userName })),
     }),
     {
       name: 'statiegeld-demo',
-      version: 1,
+      version: 2,
+      // v1 had nog geen naam: vul aan met de standaardnaam.
+      migrate: (persisted) => ({ userName: INITIAL_USER.name, ...(persisted as Partial<AppState>) }) as AppState,
       // Alleen data bewaren, geen functies.
       partialize: (s): AppState => ({
+        userName: s.userName,
         balance: s.balance,
         points: s.points,
         totalItems: s.totalItems,

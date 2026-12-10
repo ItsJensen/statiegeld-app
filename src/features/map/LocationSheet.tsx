@@ -13,7 +13,7 @@ import {
   textareaClassName,
   useToast,
 } from '../../components/ui';
-import { INITIAL_USER, USER_POSITION } from '../../data/constants';
+import { USER_POSITION } from '../../data/constants';
 import { cn } from '../../lib/cn';
 import { distanceKm, formatDate, formatDistance } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
@@ -193,7 +193,8 @@ function ReviewForm({ locationId }: { locationId: string }) {
   const addReview = useAppStore((s) => s.addReview);
   const toast = useToast();
   const uid = useId();
-  const [name, setName] = useState<string>(INITIAL_USER.name);
+  const userName = useAppStore((s) => s.userName);
+  const [name, setName] = useState<string>(userName);
   const [rating, setRating] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
   const [text, setText] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
