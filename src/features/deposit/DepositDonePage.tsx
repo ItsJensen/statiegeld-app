@@ -1,16 +1,18 @@
 import { Navigate } from 'react-router-dom';
 import { Check, CircleAlert, Package, Star, Wallet } from 'lucide-react';
 import { BigNumber, Button, Group, ListRow } from '../../components/ui';
-import { ROUTES, connectPath } from '../../app/routes';
+import { ROUTES } from '../../app/routes';
+import { CONTAINER_LABELS, DEPOSIT_VALUES } from '../../data/constants';
 import { formatEuro } from '../../lib/format';
 import { useDepositSession } from './depositSession';
 
 export default function DepositDonePage() {
   const session = useDepositSession((s) => s.session);
 
-  if (!session || session.phase !== 'done') return <Navigate to={connectPath()} replace />;
+  if (!session || session.phase !== 'done') return <Navigate to={ROUTES.connect} replace />;
 
-  const { amount, balanceAfter, accepted, points, rejected, locationName } = session;
+  const { amount, balanceAfter, accepted, points, rejected, locationName, counts } = session;
+  const types = (Object.keys(CONTAINER_LABELS) as Array<keyof typeof CONTAINER_LABELS>).filter((t) => counts[t] > 0);
 
   // Groepeer geweigerde verpakkingen per reden.
   const rejectedByReason = rejected.reduce<Record<string, number>>((acc, reason) => {
@@ -52,9 +54,12 @@ export default function DepositDonePage() {
             as="li"
             icon={<Package size={18} aria-hidden />}
             title="Verpakkingen"
+            subtitle={types
+              .map((t) => `${counts[t]} × ${CONTAINER_LABELS[t].toLowerCase()} à ${formatEuro(DEPOSIT_VALUES[t])}`)
+              .join(' · ')}
             value={accepted}
           />
-          <ListRow as="li" icon={<Star size={18} aria-hidden />} title="Punten" value={`+${points}`} />
+          <ListRow as="li" icon={<Star size={18} aria-hidden />} title="Punten" subtitle="1 punt per 5 cent statiegeld" value={`+${points}`} />
           {rejected.length > 0 && (
             <ListRow
               as="li"

@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp, MapPinOff } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { connectPath } from '../../app/routes';
+import { openRoute } from './route';
 import { Button, CrowdChip, Group, ListRow, StatusChip } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { formatDistance, statusLabel } from '../../lib/format';
@@ -163,12 +163,12 @@ function CurrentRow({ item, onDetails }: { item: MapItem; onDetails: (id: string
       </div>
       <div className="flex gap-2">
         {canDeposit ? (
-          <Button variant="accent" className="min-w-0 flex-1" to={connectPath(location.id)}>
-            Hier inleveren
+          <Button variant="accent" className="min-w-0 flex-1" onClick={() => openRoute(location)}>
+            Route hierheen
           </Button>
         ) : (
           <Button variant="accent" className="min-w-0 flex-1" disabled aria-describedby={reasonId}>
-            Hier inleveren
+            Route hierheen
           </Button>
         )}
         <Button variant="secondary" onClick={() => onDetails(location.id)} aria-haspopup="dialog">

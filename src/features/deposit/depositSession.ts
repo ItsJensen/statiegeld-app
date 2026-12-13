@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { DEPOSIT_PER_ITEM, POINTS_PER_ITEM } from '../../data/constants';
+import { DEPOSIT_VALUES, pointsFor } from '../../data/constants';
+import type { ContainerType } from '../../types';
 import { roundCents } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -10,8 +11,13 @@ export interface DepositSession {
   id: string;
   locationId: string;
   locationName: string;
-  /** Totaal aantal aangeboden verpakkingen (8-16), inclusief geweigerde. */
-  total: number;
+  /**
+   * Verborgen inhoud van de 'tas' (8-16 verpakkingen, inclusief geweigerde). Alleen voor de simulatie:
+   * de gebruiker ziet niet hoeveel er nog komt, net als bij een echte automaat.
+   */
+  bag: ContainerType[];
+  /** Geaccepteerde verpakkingen per soort. */
+  counts: Record<ContainerType, number>;
   /** Posities (0-gebaseerd) van verpakkingen die de automaat weigert. */
   rejectedAt: number[];
   /** Aantal verwerkte verpakkingen (geaccepteerd + geweigerd). */
@@ -51,6 +57,13 @@ function planRejections(total: number): number[] {
   return [...positions].sort((a, b) => a - b);
 }
 
+/** Statiegeld van de geaccepteerde verpakkingen tot nu toe. */
+export function sessionAmount(s: Pick<DepositSession, 'counts'>): number {
+  return roundCents(
+    s.counts.can * DEPOSIT_VALUES.can + s.counts.small * DEPOSIT_VALUES.small + s.counts.large * DEPOSIT_VALUES.large,
+  );
+}
+
 export const useDepositSession = create<DepositSessionStore>()(
   persist(
     (set, get) => ({
@@ -58,12 +71,15 @@ export const useDepositSession = create<DepositSessionStore>()(
 
       startSession: (location) => {
         const total = randomInt(8, 16);
+        const types: ContainerType[] = ['can', 'can', 'small', 'large'];
+        const bag = Array.from({ length: total }, () => types[randomInt(0, types.length - 1)]);
         set({
           session: {
             id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
             locationId: location.id,
             locationName: location.name,
-            total,
+            bag,
+            counts: { can: 0, small: 0, large: 0 },
             rejectedAt: planRejections(total),
             processed: 0,
             accepted: 0,
@@ -78,11 +94,13 @@ export const useDepositSession = create<DepositSessionStore>()(
 
       tick: () => {
         const s = get().session;
-        if (!s || s.phase !== 'active' || s.processed >= s.total) return;
+        if (!s || s.phase !== 'active' || s.processed >= s.bag.length) return;
         const isRejected = s.rejectedAt.includes(s.processed);
+        const type = s.bag[s.processed];
         set({
           session: {
             ...s,
+            counts: isRejected ? s.counts : { ...s.counts, [type]: s.counts[type] + 1 },
             processed: s.processed + 1,
             accepted: isRejected ? s.accepted : s.accepted + 1,
             rejected: isRejected ? [...s.rejected, REJECT_REASON] : s.rejected,
@@ -93,8 +111,8 @@ export const useDepositSession = create<DepositSessionStore>()(
       finish: () => {
         const s = get().session;
         if (!s || s.phase !== 'active') return;
-        const amount = roundCents(s.accepted * DEPOSIT_PER_ITEM);
-        const points = s.accepted * POINTS_PER_ITEM;
+        const amount = sessionAmount(s);
+        const points = pointsFor(amount);
         // Eerst de fase vastzetten (synchroon), dan pas bijschrijven.
         set({ session: { ...s, phase: 'done', amount, points } });
         if (s.accepted > 0) {
@@ -106,7 +124,7 @@ export const useDepositSession = create<DepositSessionStore>()(
       },
     }),
     {
-      name: 'statiegeld-deposit-session',
+      name: 'statiegeld-deposit-session-v2',
       storage: createJSONStorage(() => sessionStorage),
     },
   ),

@@ -1,4 +1,4 @@
-import { Gift, Heart, Landmark, Recycle } from 'lucide-react';
+import { Gift, Heart, Landmark, PiggyBank, Recycle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { TransactionType } from '../../types';
 
@@ -14,4 +14,5 @@ export const txMeta: Record<TransactionType, TxMeta> = {
   donation: { label: 'Donatie', icon: <Heart size={20} aria-hidden /> },
   payout: { label: 'Uitbetaling', icon: <Landmark size={20} aria-hidden /> },
   reward: { label: 'Beloning', icon: <Gift size={20} aria-hidden /> },
+  savings: { label: 'Spaardoel', icon: <PiggyBank size={20} aria-hidden /> },
 };

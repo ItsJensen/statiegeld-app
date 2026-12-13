@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { TriangleAlert } from 'lucide-react';
-import { BigNumber, Button, ProgressBar } from '../../components/ui';
-import { ROUTES, connectPath } from '../../app/routes';
-import { DEPOSIT_PER_ITEM } from '../../data/constants';
-import { formatEuro, roundCents } from '../../lib/format';
-import { useDepositSession } from './depositSession';
+import { BigNumber, Button } from '../../components/ui';
+import { ROUTES } from '../../app/routes';
+import { CONTAINER_LABELS } from '../../data/constants';
+import { formatEuro } from '../../lib/format';
+import { sessionAmount, useDepositSession } from './depositSession';
 
 const TICK_MS = 400;
-const FINISH_DELAY_MS = 700;
 const ANNOUNCE_EVERY = 4;
 
 export default function DepositPage() {
@@ -18,21 +17,16 @@ export default function DepositPage() {
   const finish = useDepositSession((s) => s.finish);
 
   const active = session?.phase === 'active';
-  const complete = !!session && session.processed >= session.total;
+  // In de simulatie is de 'tas' op een gegeven moment leeg. De gebruiker rondt zelf af met Klaar:
+  // de app weet vooraf niet hoeveel je inlevert, dus er is geen voortgangsbalk.
+  const bagEmpty = !!session && session.processed >= session.bag.length;
 
   // Eén verpakking per tik. De cleanup ruimt de timer op (ook bij StrictMode-remount).
   useEffect(() => {
-    if (!active || complete) return;
+    if (!active || bagEmpty) return;
     const id = window.setInterval(tick, TICK_MS);
     return () => window.clearInterval(id);
-  }, [active, complete, tick]);
-
-  // Alles verwerkt: kort het volle balkje laten zien en dan afronden. finish() is idempotent.
-  useEffect(() => {
-    if (!active || !complete) return;
-    const id = window.setTimeout(finish, FINISH_DELAY_MS);
-    return () => window.clearTimeout(id);
-  }, [active, complete, finish]);
+  }, [active, bagEmpty, tick]);
 
   // Schermlezer: niet elke tik voorlezen, wel elke 4 verpakkingen, bij een weigering en aan het eind.
   const processed = session?.processed ?? 0;
@@ -42,19 +36,18 @@ export default function DepositPage() {
   const [announcement, setAnnouncement] = useState('');
   useEffect(() => {
     if (processed === 0) return;
-    if (complete) {
-      setAnnouncement(`Alles geteld: ${accepted} verpakkingen geaccepteerd.`);
-    } else {
-      setAnnouncement(`${accepted} verpakkingen geteld.`);
-    }
-    // Alleen opnieuw bij een mijlpaal, een weigering of het einde, niet bij elke tik.
+    setAnnouncement(`${accepted} verpakkingen geteld.`);
+    // Alleen opnieuw bij een mijlpaal of een weigering, niet bij elke tik.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [milestone, rejectedCount, complete]);
+  }, [milestone, rejectedCount]);
 
-  if (!session) return <Navigate to={connectPath()} replace />;
+  if (!session) return <Navigate to={ROUTES.connect} replace />;
   if (session.phase === 'done') return <Navigate to={ROUTES.depositDone} replace />;
 
-  const amount = roundCents(session.accepted * DEPOSIT_PER_ITEM);
+  const amount = sessionAmount(session);
+  const breakdown = (Object.keys(CONTAINER_LABELS) as Array<keyof typeof CONTAINER_LABELS>).filter(
+    (type) => session.counts[type] > 0,
+  );
 
   const handleDone = () => {
     finish();
@@ -80,17 +73,19 @@ export default function DepositPage() {
           <div className="text-[13px] font-medium text-muted">statiegeld</div>
         </div>
 
-        <div className="flex w-full flex-col gap-3">
-          <ProgressBar
-            value={session.processed}
-            max={session.total}
-            label="Voortgang inleveren"
-            tone="accent"
-          />
-          <p className="text-[15px] text-muted">
-            {complete ? 'Alles geteld, even afronden…' : 'Blijf verpakkingen in de automaat doen.'}
-          </p>
-        </div>
+        {breakdown.length > 0 && (
+          <ul aria-label="Per soort" className="flex flex-wrap justify-center gap-2">
+            {breakdown.map((type) => (
+              <li key={type} className="rounded-full bg-fill px-3 py-1.5 text-[15px] text-ink tabular-nums">
+                {session.counts[type]} × {CONTAINER_LABELS[type].toLowerCase()}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <p className="text-[15px] text-muted">
+          Stop je verpakkingen één voor één in de automaat. Ben je klaar? Tik dan op Klaar.
+        </p>
       </section>
 
       {session.rejected.length > 0 && (

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { MapPin, QrCode, TriangleAlert, CircleCheck } from 'lucide-react';
-import { Button, CrowdChip, EmptyState, Group, StatusChip, useToast } from '../../components/ui';
+import { useNavigate } from 'react-router-dom';
+import { CircleCheck, MapPin, QrCode, Shuffle } from 'lucide-react';
+import { Button, CrowdChip, EmptyState, StatusChip, useToast } from '../../components/ui';
 import { ROUTES } from '../../app/routes';
 import { USER_POSITION } from '../../data/constants';
 import { cn } from '../../lib/cn';
@@ -12,7 +12,7 @@ import { useDepositSession } from './depositSession';
 type ScanPhase = 'idle' | 'scanning' | 'connected';
 
 const SCAN_MS = 1500;
-const REDIRECT_MS = 900;
+const REDIRECT_MS = 1600;
 
 /** Hoek-streepjes van het QR-kader. */
 function Corner({ className }: { className: string }) {
@@ -22,30 +22,23 @@ function Corner({ className }: { className: string }) {
 export default function ConnectPage() {
   const navigate = useNavigate();
   const toast = useToast();
-  const [params] = useSearchParams();
   const locations = useAppStore((s) => s.locations);
   const startSession = useDepositSession((s) => s.startSession);
 
   const [phase, setPhase] = useState<ScanPhase>('idle');
-  const [overrideId, setOverrideId] = useState<string | null>(null);
 
-  const locParam = params.get('loc');
-  const requested = locations.find((l) => l.id === locParam) ?? null;
-
-  const nearestWorking = useMemo(() => {
-    const working = locations.filter((l) => l.status === 'working');
-    return (
-      [...working].sort(
-        (a, b) => distanceKm(USER_POSITION, a) - distanceKm(USER_POSITION, b),
-      )[0] ?? null
-    );
-  }, [locations]);
-
-  const override = overrideId ? (locations.find((l) => l.id === overrideId) ?? null) : null;
-
-  // De gekozen locatie is niet bruikbaar zolang de gebruiker geen alternatief heeft gekozen.
-  const requestedUnusable = requested !== null && requested.status !== 'working' && !override;
-  const target = override ?? (requested?.status === 'working' ? requested : nearestWorking);
+  // Echt: de QR-code op de automaat bevat het automaatnummer, dus de app weet na het scannen
+  // zelf bij welke automaat en locatie je staat. Demo: we doen alsof je voor de dichtstbijzijnde
+  // werkende automaat staat; met "Andere automaat" kies je een volgende om te testen.
+  const working = useMemo(
+    () =>
+      locations
+        .filter((l) => l.status === 'working')
+        .sort((a, b) => distanceKm(USER_POSITION, a) - distanceKm(USER_POSITION, b)),
+    [locations],
+  );
+  const [demoIndex, setDemoIndex] = useState(0);
+  const target = working.length > 0 ? working[demoIndex % working.length] : null;
 
   useEffect(() => {
     if (!target) return;
@@ -80,56 +73,16 @@ export default function ConnectPage() {
   const distance = formatDistance(distanceKm(USER_POSITION, target));
   const busy = phase !== 'idle';
 
-  if (requestedUnusable && requested) {
-    return (
-      <div className="flex flex-col gap-5">
-        <Group as="section" aria-labelledby="unusable-title" className="flex flex-col gap-3">
-          <div className="flex items-start gap-3">
-            <TriangleAlert aria-hidden="true" className="mt-0.5 shrink-0 text-warn-700" />
-            <h2 id="unusable-title">{requested.name} is niet beschikbaar</h2>
-          </div>
-          <StatusChip status={requested.status} className="self-start" />
-          <p className="text-[15px] text-muted">
-            {requested.status === 'full'
-              ? 'De automaat is vol en neemt even geen verpakkingen aan.'
-              : 'De automaat is defect en neemt geen verpakkingen aan.'}
-          </p>
-        </Group>
-
-        {nearestWorking && (
-          <div className="flex flex-col gap-3">
-            <p className="text-[15px] text-muted">
-              Dichtstbijzijnde werkende automaat:{' '}
-              <strong className="font-semibold text-ink">{nearestWorking.name}</strong> (
-              {formatDistance(distanceKm(USER_POSITION, nearestWorking))})
-            </p>
-            <Button
-              variant="accent"
-              size="lg"
-              fullWidth
-              onClick={() => setOverrideId(nearestWorking.id)}
-            >
-              Koppel aan {nearestWorking.name}
-            </Button>
-          </div>
-        )}
-        <Button variant="ghost" size="sm" to={ROUTES.map} className="self-center">
-          Andere locatie kiezen
-        </Button>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-4">
       <div
-        className="relative flex h-[min(300px,30dvh)] items-center justify-center overflow-hidden rounded-sheet bg-ink text-white"
+        className="relative flex h-[min(320px,38dvh)] items-center justify-center overflow-hidden rounded-sheet bg-ink text-white"
         role="img"
         aria-label="Gesimuleerd camerabeeld met een kader voor de QR-code op de automaat"
       >
         <div
           className={cn(
-            'relative size-40',
+            'relative mb-8 size-32',
             phase === 'scanning' && 'motion-safe:animate-pulse',
             phase === 'connected' && 'text-accent',
           )}
@@ -151,19 +104,23 @@ export default function ConnectPage() {
         </p>
       </div>
 
-      <section aria-labelledby="target-title" className="flex flex-col gap-1">
+      {phase === 'connected' ? (
+        <section aria-labelledby="target-title" className="flex flex-col gap-1">
+          <p className="text-[15px] text-muted">Herkend aan de QR-code</p>
+          <h2 id="target-title">{target.name}</h2>
+          <p className="text-[15px] text-muted">
+            {target.address} · {distance}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <StatusChip status={target.status} />
+            <CrowdChip crowd={target.crowd} />
+          </div>
+        </section>
+      ) : (
         <p className="text-[15px] text-muted">
-          {requested || override ? 'Koppelen met' : 'Dichtstbijzijnde werkende automaat'}
+          Je hoeft geen automaat te kiezen: de app leest uit de QR-code bij welke automaat je staat.
         </p>
-        <h2 id="target-title">{target.name}</h2>
-        <p className="text-[15px] text-muted">
-          {target.address} · {distance}
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <StatusChip status={target.status} />
-          <CrowdChip crowd={target.crowd} />
-        </div>
-      </section>
+      )}
 
       <div role="status" aria-live="polite" className="min-h-6 text-center">
         {phase === 'scanning' && <p className="text-[15px] text-muted">Bezig met scannen…</p>}
@@ -183,10 +140,24 @@ export default function ConnectPage() {
         Simuleer scan
       </Button>
 
-      <div className="flex flex-wrap items-center justify-center gap-x-2">
-        <Button variant="ghost" size="sm" to={ROUTES.map}>
-          Andere locatie kiezen
+      <div className="flex flex-col gap-2 rounded-group bg-fill p-4">
+        <p className="text-[13px] font-semibold tracking-wide text-muted">Alleen in de demo</p>
+        <p className="text-[15px] text-ink">
+          Je scant nu de automaat van <strong className="font-semibold">{target.name}</strong> ({distance}).
+        </p>
+        <Button
+          variant="surface"
+          size="sm"
+          icon={<Shuffle size={18} aria-hidden="true" />}
+          disabled={busy || working.length < 2}
+          onClick={() => setDemoIndex((i) => i + 1)}
+          className="self-start"
+        >
+          Andere automaat
         </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-center gap-x-2">
         <Button
           variant="ghost"
           size="sm"

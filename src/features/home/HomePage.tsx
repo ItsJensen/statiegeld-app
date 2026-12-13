@@ -1,4 +1,4 @@
-import { ChartColumn, ChevronRight, Pencil, Target } from 'lucide-react';
+import { ChartColumn, Pencil } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
@@ -8,7 +8,6 @@ import {
   CrowdChip,
   Group,
   ListRow,
-  ProgressBar,
   SectionTitle,
   Sheet,
   StatusChip,
@@ -16,9 +15,10 @@ import {
   useToast,
 } from '../../components/ui';
 import { USER_POSITION } from '../../data/constants';
-import { distanceKm, formatDate, formatDistance, formatEuro, roundCents } from '../../lib/format';
+import { distanceKm, formatDate, formatDistance, formatEuro } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
 import type { Transaction } from '../../types';
+import { GoalList } from '../wallet/GoalList';
 import { txMeta } from '../wallet/txMeta';
 
 function TransactionRow({ transaction }: { transaction: Transaction }) {
@@ -106,16 +106,14 @@ export default function HomePage() {
   const [nameOpen, setNameOpen] = useState(false);
   const balance = useAppStore((s) => s.balance);
   const transactions = useAppStore((s) => s.transactions);
-  const savingsGoal = useAppStore((s) => s.savingsGoal);
   const locations = useAppStore((s) => s.locations);
 
   const nearest = [...locations]
     .filter((l) => l.status === 'working')
     .sort((a, b) => distanceKm(USER_POSITION, a) - distanceKm(USER_POSITION, b))[0];
 
-  const latest = transactions.slice(0, 3);
-  const goalTarget = savingsGoal?.targetAmount ?? 0;
-  const goalRemaining = roundCents(Math.max(0, goalTarget - balance));
+  const historyHiddenBefore = useAppStore((s) => s.historyHiddenBefore);
+  const latest = transactions.filter((t) => !historyHiddenBefore || t.date > historyHiddenBefore).slice(0, 3);
 
   return (
     <div className="flex flex-col gap-8">
@@ -136,7 +134,7 @@ export default function HomePage() {
         <BigNumber>
           <span aria-live="polite">{formatEuro(balance)}</span>
         </BigNumber>
-        <Button variant="accent" size="lg" fullWidth to={ROUTES.map} className="mt-5">
+        <Button variant="accent" size="lg" fullWidth to={ROUTES.connect} className="mt-5">
           Inleveren starten
         </Button>
       </section>
@@ -168,42 +166,8 @@ export default function HomePage() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <SectionTitle>Spaardoel</SectionTitle>
-        {savingsGoal ? (
-          <Group padded={false}>
-            <Link
-              to={ROUTES.goal}
-              className="block p-4 transition-colors duration-150 hover:bg-fill-2/60 active:bg-fill-2"
-            >
-              <span className="flex items-center gap-3">
-                <span className="min-w-0 flex-1 text-[17px] leading-snug font-semibold text-ink">
-                  {savingsGoal.name}
-                </span>
-                <ChevronRight size={20} aria-hidden className="shrink-0 text-muted" />
-              </span>
-              <ProgressBar
-                className="mt-3"
-                value={balance}
-                max={goalTarget}
-                label={`Voortgang spaardoel: ${savingsGoal.name}`}
-              />
-              <span className="mt-2 block text-[15px] text-muted">
-                {goalRemaining > 0
-                  ? `Nog ${formatEuro(goalRemaining)} te gaan`
-                  : 'Je spaardoel is bereikt'}
-              </span>
-            </Link>
-          </Group>
-        ) : (
-          <Group padded={false}>
-            <ListRow
-              to={ROUTES.goal}
-              icon={<Target size={18} aria-hidden />}
-              title="Spaardoel instellen"
-              subtitle="Stel een doel in om je voortgang te volgen."
-            />
-          </Group>
-        )}
+        <SectionTitle>Spaardoelen</SectionTitle>
+        <GoalList limit={2} />
       </section>
 
       <section className="flex flex-col gap-3">

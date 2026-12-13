@@ -1,12 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { charities as seedCharities } from '../data/charities';
-import { INITIAL_USER, POINTS_PER_ITEM } from '../data/constants';
+import { INITIAL_USER, pointsFor } from '../data/constants';
 import { locations as seedLocations } from '../data/locations';
 import { rewards } from '../data/rewards';
 import { createInitialTransactions } from '../data/transactions';
 import { roundCents } from '../lib/format';
-import type { Charity, Location, Review, SavingsGoal, Transaction } from '../types';
+import type { Charity, DeliveryOption, Location, Redemption, Review, SavingsGoal, Transaction } from '../types';
 
 export type ActionResult = { ok: boolean; error?: string };
 export type NewReview = Omit<Review, 'id' | 'date'>;
@@ -17,8 +17,12 @@ export interface AppState {
   points: number;
   totalItems: number;
   transactions: Transaction[];
-  savingsGoal: SavingsGoal | null;
-  redeemedRewardIds: string[];
+  /** Spaardoelen, elk met een eigen potje (los van het saldo). */
+  goals: SavingsGoal[];
+  /** Ingewisselde beloningen per id, met code en eventueel bezorgkeuze. */
+  redemptions: Record<string, Redemption>;
+  /** Transacties van voor dit moment worden niet meer getoond in de lijsten (wel meegeteld in statistieken). */
+  historyHiddenBefore: string | null;
   locations: Location[];
   charities: Charity[];
 }
@@ -32,9 +36,19 @@ export interface AppActions {
   payout: (amount: number) => ActionResult;
   /** Zet de naam van de gebruiker (bijgesneden, max. 30 tekens). Lege naam wordt geweigerd. */
   setUserName: (name: string) => ActionResult;
-  setSavingsGoal: (goal: SavingsGoal | null) => void;
+  /** Nieuw spaardoel met een leeg potje. */
+  addGoal: (name: string, targetAmount: number) => ActionResult & { id?: string };
+  updateGoal: (id: string, name: string, targetAmount: number) => ActionResult;
+  /** Verwijdert een spaardoel. Wat erin zat, gaat terug naar het saldo. */
+  deleteGoal: (id: string) => ActionResult;
+  /** Zet geld van het saldo in een spaardoel. */
+  addToGoal: (id: string, amount: number) => ActionResult;
+  /** Betaalt geld uit een spaardoel uit naar de (nep)rekening. */
+  payoutFromGoal: (id: string, amount: number) => ActionResult;
   /** Wisselt een beloning in met punten. Weigert te weinig punten of een al ingewisselde beloning. */
-  redeemReward: (rewardId: string) => ActionResult;
+  redeemReward: (rewardId: string, delivery?: DeliveryOption) => ActionResult & { code?: string };
+  /** Verbergt de huidige transactiegeschiedenis in de lijsten. */
+  hideHistory: () => void;
   /** Voegt een review toe (nieuwste bovenaan). id en datum worden gegenereerd. */
   addReview: (locationId: string, review: NewReview) => void;
   /** Zet alles terug naar de startdata. */
@@ -50,8 +64,9 @@ function createInitialState(): AppState {
     points: INITIAL_USER.points,
     totalItems: INITIAL_USER.totalItems,
     transactions: createInitialTransactions(),
-    savingsGoal: { name: 'Nieuwe hardloopschoenen', targetAmount: 20 },
-    redeemedRewardIds: [],
+    goals: [{ id: 'goal-schoenen', name: 'Nieuwe hardloopschoenen', targetAmount: 20, saved: 2 }],
+    redemptions: {},
+    historyHiddenBefore: null,
     locations: structuredClone(seedLocations),
     charities: structuredClone(seedCharities),
   };
@@ -90,7 +105,7 @@ export const useAppStore = create<AppStore>()(
         };
         set((s) => ({
           balance: roundCents(s.balance + safeAmount),
-          points: s.points + safeItems * POINTS_PER_ITEM,
+          points: s.points + pointsFor(safeAmount),
           totalItems: s.totalItems + safeItems,
           transactions: [transaction, ...s.transactions],
         }));
@@ -145,33 +160,127 @@ export const useAppStore = create<AppStore>()(
         return { ok: true };
       },
 
-      setSavingsGoal: (goal) => set({ savingsGoal: goal }),
+      addGoal: (name, targetAmount) => {
+        const clean = name.trim();
+        if (!clean) return { ok: false, error: 'Geef je spaardoel een naam.' };
+        if (!(targetAmount > 0)) return { ok: false, error: 'Het doelbedrag moet hoger zijn dan € 0,00.' };
+        const id = uid('goal');
+        set((s) => ({ goals: [...s.goals, { id, name: clean, targetAmount: roundCents(targetAmount), saved: 0 }] }));
+        return { ok: true, id };
+      },
 
-      redeemReward: (rewardId) => {
+      updateGoal: (id, name, targetAmount) => {
+        const clean = name.trim();
+        if (!clean) return { ok: false, error: 'Geef je spaardoel een naam.' };
+        if (!(targetAmount > 0)) return { ok: false, error: 'Het doelbedrag moet hoger zijn dan € 0,00.' };
+        set((s) => ({
+          goals: s.goals.map((g) => (g.id === id ? { ...g, name: clean, targetAmount: roundCents(targetAmount) } : g)),
+        }));
+        return { ok: true };
+      },
+
+      deleteGoal: (id) => {
+        const goal = get().goals.find((g) => g.id === id);
+        if (!goal) return { ok: false, error: 'Dit spaardoel bestaat niet.' };
+        const back = roundCents(goal.saved);
+        set((s) => ({
+          goals: s.goals.filter((g) => g.id !== id),
+          balance: roundCents(s.balance + back),
+          transactions:
+            back > 0
+              ? [
+                  {
+                    id: uid('tx'),
+                    type: 'savings' as const,
+                    amount: back,
+                    date: new Date().toISOString(),
+                    label: `Terug van spaardoel ${goal.name}`,
+                  },
+                  ...s.transactions,
+                ]
+              : s.transactions,
+        }));
+        return { ok: true };
+      },
+
+      addToGoal: (id, amount) => {
+        const { balance, goals } = get();
+        const goal = goals.find((g) => g.id === id);
+        if (!goal) return { ok: false, error: 'Dit spaardoel bestaat niet.' };
+        const error = validateAmount(amount, balance);
+        if (error) return { ok: false, error };
+        const safeAmount = roundCents(amount);
+        set((s) => ({
+          balance: roundCents(s.balance - safeAmount),
+          goals: s.goals.map((g) => (g.id === id ? { ...g, saved: roundCents(g.saved + safeAmount) } : g)),
+          transactions: [
+            {
+              id: uid('tx'),
+              type: 'savings',
+              amount: -safeAmount,
+              date: new Date().toISOString(),
+              label: `Naar spaardoel ${goal.name}`,
+            },
+            ...s.transactions,
+          ],
+        }));
+        return { ok: true };
+      },
+
+      payoutFromGoal: (id, amount) => {
+        const goal = get().goals.find((g) => g.id === id);
+        if (!goal) return { ok: false, error: 'Dit spaardoel bestaat niet.' };
+        const raw = validateAmount(amount, goal.saved);
+        const error = raw === 'Dit bedrag is hoger dan je saldo.' ? 'Dit bedrag is hoger dan wat er in je spaardoel zit.' : raw;
+        if (error) return { ok: false, error };
+        const safeAmount = roundCents(amount);
+        set((s) => ({
+          goals: s.goals.map((g) => (g.id === id ? { ...g, saved: roundCents(g.saved - safeAmount) } : g)),
+          transactions: [
+            {
+              id: uid('tx'),
+              type: 'payout',
+              amount: -safeAmount,
+              date: new Date().toISOString(),
+              label: `Uitbetaling uit spaardoel ${goal.name}`,
+            },
+            ...s.transactions,
+          ],
+        }));
+        return { ok: true };
+      },
+
+      redeemReward: (rewardId, delivery) => {
         const reward = rewards.find((r) => r.id === rewardId);
         if (!reward) return { ok: false, error: 'Deze beloning bestaat niet.' };
-        const { points, redeemedRewardIds } = get();
-        if (redeemedRewardIds.includes(rewardId)) {
+        const { points, redemptions } = get();
+        if (redemptions[rewardId]) {
           return { ok: false, error: 'Je hebt deze beloning al ingewisseld.' };
         }
         if (points < reward.costPoints) {
           return { ok: false, error: `Je hebt nog ${reward.costPoints - points} punten tekort.` };
         }
+        if (reward.kind === 'shop' && (!delivery || !reward.delivery?.includes(delivery))) {
+          return { ok: false, error: 'Kies of je het laat bezorgen of afhaalt.' };
+        }
+        const code = `SG-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
         // Beloning raakt het saldo in euro's niet: bedrag 0, wel zichtbaar in de transactielijst.
         const transaction: Transaction = {
           id: uid('tx'),
           type: 'reward',
           amount: 0,
           date: new Date().toISOString(),
-          label: `Beloning ingewisseld: ${reward.title}`,
+          label: `${reward.kind === 'shop' ? 'Besteld in de shop' : 'Beloning ingewisseld'}: ${reward.title}`,
         };
         set((s) => ({
           points: s.points - reward.costPoints,
-          redeemedRewardIds: [...s.redeemedRewardIds, rewardId],
+          redemptions: { ...s.redemptions, [rewardId]: { code, delivery, date: transaction.date } },
           transactions: [transaction, ...s.transactions],
         }));
-        return { ok: true };
+        return { ok: true, code };
       },
+
+      hideHistory: () => set({ historyHiddenBefore: new Date().toISOString() }),
 
       addReview: (locationId, review) => {
         const full: Review = {
@@ -191,9 +300,13 @@ export const useAppStore = create<AppStore>()(
     }),
     {
       name: 'statiegeld-demo',
-      version: 2,
-      // v1 had nog geen naam: vul aan met de standaardnaam.
-      migrate: (persisted) => ({ userName: INITIAL_USER.name, ...(persisted as Partial<AppState>) }) as AppState,
+      version: 3,
+      // Tot v3 was er één spaardoel zonder eigen potje en 5 punten per verpakking.
+      // Oude demodata is daardoor niet meer kloppend: begin opnieuw, maar houd de naam.
+      migrate: (persisted) => ({
+        ...createInitialState(),
+        userName: (persisted as Partial<AppState> | undefined)?.userName ?? INITIAL_USER.name,
+      }),
       // Alleen data bewaren, geen functies.
       partialize: (s): AppState => ({
         userName: s.userName,
@@ -201,8 +314,9 @@ export const useAppStore = create<AppStore>()(
         points: s.points,
         totalItems: s.totalItems,
         transactions: s.transactions,
-        savingsGoal: s.savingsGoal,
-        redeemedRewardIds: s.redeemedRewardIds,
+        goals: s.goals,
+        redemptions: s.redemptions,
+        historyHiddenBefore: s.historyHiddenBefore,
         locations: s.locations,
         charities: s.charities,
       }),

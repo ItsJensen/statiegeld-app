@@ -40,7 +40,7 @@ export default function RewardsPage() {
           <BigNumber>{points.toLocaleString('nl-NL')}</BigNumber>
           <p className="text-muted">punten</p>
         </div>
-        <p className="text-[15px] text-muted">Je krijgt 5 punten per verpakking die je inlevert.</p>
+        <p className="text-[15px] text-muted">Je krijgt 1 punt per 5 cent statiegeld. Een blikje van € 0,15 is dus 3 punten.</p>
       </section>
 
       <div className="flex flex-col gap-3">
@@ -83,7 +83,7 @@ export default function RewardsPage() {
           tabIndex={0}
         >
           {selected === 'scoreboard' && <ScoreboardPanel />}
-          {selected === 'rewards' && <RewardList mode="list" />}
+          {selected === 'rewards' && <RewardList mode="store" />}
           {selected === 'shop' && <RewardList mode="shop" />}
         </div>
       </div>

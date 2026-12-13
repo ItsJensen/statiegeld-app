@@ -14,11 +14,6 @@ export const ROUTES = {
   help: '/hulp',
 } as const;
 
-/** Pad naar Koppelen, optioneel met een voorgekozen locatie: /inleveren/koppelen?loc=<id> */
-export function connectPath(locationId?: string): string {
-  return locationId ? `${ROUTES.connect}?loc=${encodeURIComponent(locationId)}` : ROUTES.connect;
-}
-
 /**
  * Paginatype (zie DESIGN.md hoofdstuk 5):
  * - `root`: grote titel (h1) bovenaan de scrollende inhoud, rechts een hulpknop.

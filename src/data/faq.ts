@@ -5,14 +5,14 @@ export const faqItems: FaqItem[] = [
     id: 'faq-hoe-werkt',
     category: 'faq',
     question: 'Hoe werkt inleveren met de app?',
-    answer: 'Kies een automaat op de kaart, tik op "Inleveren" en scan de QR-code op het scherm van de automaat. Daarna stop je je statiegeldverpakkingen erin. Het bedrag staat direct op je saldo.',
+    answer: 'Tik op "Inleveren starten" of op de scanknop onderin en scan de QR-code op de automaat. De app ziet zelf bij welke automaat je staat. Stop je verpakkingen erin en tik op Klaar. Zoek je nog een automaat? Op de kaart vind je er een, met een route erheen.',
     keywords: ['inleveren', 'hoe', 'werkt', 'koppelen', 'qr', 'scan', 'automaat'],
   },
   {
     id: 'faq-bedrag',
     category: 'faq',
     question: 'Hoeveel statiegeld krijg ik per verpakking?',
-    answer: 'Je krijgt € 0,15 per verpakking, voor blikjes én voor plastic flessen. Het bedrag komt direct op je saldo.',
+    answer: 'Blikjes en kleine plastic flessen (tot 1 liter) leveren € 0,15 op. Grote plastic flessen (vanaf 1 liter) leveren € 0,25 op. Het bedrag komt direct op je saldo.',
     keywords: ['bedrag', 'hoeveel', 'euro', 'cent', 'statiegeld', 'prijs', 'fles', 'blikje', 'waarde'],
   },
   {
@@ -47,7 +47,7 @@ export const faqItems: FaqItem[] = [
     id: 'faq-punten',
     category: 'faq',
     question: 'Wat zijn punten en wat kan ik ermee?',
-    answer: 'Per ingeleverde verpakking krijg je 5 punten. Die wissel je in bij Beloningen voor bijvoorbeeld een gratis koffie of een egelhuisje. Punten staan los van je saldo in euro\'s.',
+    answer: 'Je krijgt 1 punt per 5 cent statiegeld: 3 punten voor een blikje, 5 voor een grote fles. Bij Beloningen wissel je punten in voor een tegoedbon voor de kassa, zoals gratis koffie. In de Shop bestel je een product dat je laat bezorgen of afhaalt. Punten staan los van je saldo in euro\'s.',
     keywords: ['punten', 'beloning', 'beloningen', 'inwisselen', 'scoreboard', 'shop', 'korting'],
   },
   {
@@ -89,8 +89,15 @@ export const faqItems: FaqItem[] = [
     id: 'tip-doel',
     category: 'tip',
     question: 'Spaar voor een doel',
-    answer: 'Stel bij Saldo een spaardoel in. Zo zie je hoeveel blikjes je nog nodig hebt voor die nieuwe fietsbel of dat egelhuisje.',
+    answer: 'Maak bij Saldo een of meer spaardoelen aan. Elk spaardoel is een eigen potje: je zet er zelf geld in vanaf je saldo, en je kunt het later uitbetalen. Verwijder je een spaardoel, dan gaat het geld terug naar je saldo.',
     keywords: ['spaardoel', 'sparen', 'doel', 'tip'],
+  },
+  {
+    id: 'faq-bewaren',
+    category: 'faq',
+    question: 'Hoelang worden mijn transacties bewaard?',
+    answer: 'Je kunt je transactiegeschiedenis zelf verbergen bij Saldo. Statiegeld Nederland bewaart betalingen (inleveren, uitbetalen, doneren) wel 7 jaar, omdat dat wettelijk verplicht is voor de administratie. Daarna worden ze verwijderd.',
+    keywords: ['bewaren', 'geschiedenis', 'transacties', 'verwijderen', 'privacy', 'gegevens', 'wissen', 'verbergen'],
   },
 ];
 

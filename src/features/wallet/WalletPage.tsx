@@ -1,12 +1,13 @@
-import { ChartColumn, Heart, Landmark, Target } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { ChartColumn, EyeOff, Heart, Landmark, PiggyBank } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
-import { BigNumber, Button, EmptyState, Group, ListRow, ProgressBar, SectionTitle } from '../../components/ui';
+import { BigNumber, Button, EmptyState, Group, ListRow, SectionTitle, useToast } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { formatDate, formatEuro } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
 import type { Transaction } from '../../types';
+import { GoalList } from './GoalList';
 import { txMeta } from './txMeta';
 
 function TransactionRow({ tx }: { tx: Transaction }) {
@@ -55,7 +56,11 @@ function ActionTile({ to, icon, children }: { to: string; icon: ReactNode; child
 export default function WalletPage() {
   const balance = useAppStore((s) => s.balance);
   const transactions = useAppStore((s) => s.transactions);
-  const savingsGoal = useAppStore((s) => s.savingsGoal);
+  const historyHiddenBefore = useAppStore((s) => s.historyHiddenBefore);
+  const hideHistory = useAppStore((s) => s.hideHistory);
+  const toast = useToast();
+  const [confirmHide, setConfirmHide] = useState(false);
+  const visible = transactions.filter((t) => !historyHiddenBefore || t.date > historyHiddenBefore);
 
   return (
     <div className="flex flex-col gap-8">
@@ -75,28 +80,15 @@ export default function WalletPage() {
           <ActionTile to={ROUTES.payout} icon={<Landmark size={22} aria-hidden />}>
             Uitbetalen
           </ActionTile>
-          <ActionTile to={ROUTES.goal} icon={<Target size={22} aria-hidden />}>
-            Spaardoel
+          <ActionTile to={ROUTES.goal} icon={<PiggyBank size={22} aria-hidden />}>
+            Sparen
           </ActionTile>
         </div>
       </section>
 
       <div className="flex flex-col gap-3">
-        {savingsGoal && (
-          <Group as="section" aria-label={`Spaardoel ${savingsGoal.name}`} className="flex flex-col gap-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="min-w-0 text-[17px] font-semibold tracking-normal">{savingsGoal.name}</h2>
-              <span className="shrink-0 text-[15px] text-muted tabular-nums">
-                {formatEuro(Math.min(balance, savingsGoal.targetAmount))} van {formatEuro(savingsGoal.targetAmount)}
-              </span>
-            </div>
-            <ProgressBar
-              value={balance}
-              max={savingsGoal.targetAmount}
-              label={`Voortgang spaardoel ${savingsGoal.name}`}
-            />
-          </Group>
-        )}
+        <SectionTitle>Spaardoelen</SectionTitle>
+        <GoalList />
         <Group padded={false}>
           <ListRow
             to={ROUTES.stats}
@@ -112,9 +104,9 @@ export default function WalletPage() {
           <span id="tx-heading">Transacties</span>
         </SectionTitle>
         <Group padded={false}>
-          {transactions.length === 0 ? (
+          {visible.length === 0 ? (
             <EmptyState
-              title="Nog geen transacties"
+              title={historyHiddenBefore ? 'Geen nieuwe transacties' : 'Nog geen transacties'}
               description="Zodra je statiegeld inlevert, zie je het hier terug."
               action={
                 <Button to={ROUTES.map} variant="accent">
@@ -124,12 +116,46 @@ export default function WalletPage() {
             />
           ) : (
             <ul>
-              {transactions.map((tx) => (
+              {visible.map((tx) => (
                 <TransactionRow key={tx.id} tx={tx} />
               ))}
             </ul>
           )}
         </Group>
+        {visible.length > 0 &&
+          (confirmHide ? (
+            <div role="group" aria-label="Geschiedenis verbergen bevestigen" className="flex flex-col gap-3 rounded-group bg-fill p-4">
+              <p className="text-[15px] text-ink">
+                Je transacties verdwijnen uit deze lijst. Je saldo en statistieken blijven gelijk. Statiegeld Nederland
+                bewaart betalingen wel 7 jaar, omdat dat wettelijk verplicht is voor de administratie.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <Button variant="secondary" onClick={() => setConfirmHide(false)}>
+                  Annuleren
+                </Button>
+                <Button
+                  variant="danger"
+                  onClick={() => {
+                    hideHistory();
+                    setConfirmHide(false);
+                    toast('Je transactiegeschiedenis is verborgen', { tone: 'info' });
+                  }}
+                >
+                  Verbergen
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<EyeOff size={18} aria-hidden />}
+              onClick={() => setConfirmHide(true)}
+              className="self-start"
+            >
+              Geschiedenis verbergen
+            </Button>
+          ))}
       </section>
     </div>
   );

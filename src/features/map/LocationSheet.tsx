@@ -1,11 +1,10 @@
 import { Activity, Clock, MapPin, Star } from 'lucide-react';
 import { useId, useMemo, useState, type FormEvent } from 'react';
-import { connectPath } from '../../app/routes';
+import { openRoute } from './route';
 import {
   Button,
   CrowdChip,
   Group,
-  inputClassName,
   ListRow,
   SectionTitle,
   Sheet,
@@ -16,6 +15,7 @@ import {
 import { USER_POSITION } from '../../data/constants';
 import { cn } from '../../lib/cn';
 import { distanceKm, formatDate, formatDistance } from '../../lib/format';
+import { findBlockedWords } from '../../lib/wordFilter';
 import { useAppStore } from '../../store/useAppStore';
 import type { Location, MachineStatus, Review } from '../../types';
 
@@ -113,13 +113,13 @@ function SheetContent({
 
       <div className="flex flex-col gap-3">
         {canDeposit ? (
-          <Button variant="accent" size="lg" fullWidth to={connectPath(location.id)}>
-            Hier inleveren
+          <Button variant="accent" size="lg" fullWidth onClick={() => openRoute(location)}>
+            Route hierheen
           </Button>
         ) : (
           <>
             <Button variant="accent" size="lg" fullWidth disabled aria-describedby={reasonId}>
-              Hier inleveren
+              Route hierheen
             </Button>
             <p id={reasonId} className={cn('text-[15px]', location.status === 'full' ? 'text-warn-700' : 'text-danger-700')}>
               {BLOCKED_REASON[location.status as Exclude<MachineStatus, 'working'>]}
@@ -179,12 +179,10 @@ function ReviewItem({ review }: { review: Review }) {
   );
 }
 
-const NAME_MAX = 40;
 const TEXT_MIN = 5;
 const TEXT_MAX = 280;
 
 interface FormErrors {
-  name?: string;
   rating?: string;
   text?: string;
 }
@@ -194,7 +192,7 @@ function ReviewForm({ locationId }: { locationId: string }) {
   const toast = useToast();
   const uid = useId();
   const userName = useAppStore((s) => s.userName);
-  const [name, setName] = useState<string>(userName);
+  const [anonymous, setAnonymous] = useState(false);
   const [rating, setRating] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
   const [text, setText] = useState('');
   const [errors, setErrors] = useState<FormErrors>({});
@@ -209,21 +207,20 @@ function ReviewForm({ locationId }: { locationId: string }) {
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const trimmedName = name.trim();
     const trimmedText = text.trim();
     const next: FormErrors = {};
-    if (!trimmedName) next.name = 'Vul je naam in.';
     if (rating === 0) next.rating = 'Kies een aantal sterren.';
     if (trimmedText.length < TEXT_MIN) next.text = `Schrijf minimaal ${TEXT_MIN} tekens.`;
+    else if (findBlockedWords(trimmedText).length > 0)
+      next.text = 'Je review bevat woorden die niet zijn toegestaan. Pas je tekst aan.';
     setErrors(next);
-    if (next.name || next.rating || next.text) {
-      if (next.name) document.getElementById(nameId)?.focus();
-      else if (next.rating) document.getElementById(`${ratingId}-1`)?.focus();
+    if (next.rating || next.text) {
+      if (next.rating) document.getElementById(`${ratingId}-1`)?.focus();
       else document.getElementById(textId)?.focus();
       return;
     }
     if (rating === 0) return;
-    addReview(locationId, { author: trimmedName, rating, text: trimmedText });
+    addReview(locationId, { author: anonymous ? 'Anoniem' : userName, rating, text: trimmedText });
     toast('Bedankt, je review staat erbij.', { tone: 'success' });
     setText('');
     setRating(0);
@@ -235,30 +232,36 @@ function ReviewForm({ locationId }: { locationId: string }) {
         Schrijf een review
       </h3>
 
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={nameId} className="text-[15px] font-semibold text-ink">
-          Naam
-        </label>
-        <input
-          id={nameId}
-          type="text"
-          autoComplete="given-name"
-          maxLength={NAME_MAX}
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-            if (e.target.value.trim()) clearError('name');
-          }}
-          aria-invalid={errors.name ? true : undefined}
-          aria-describedby={errors.name ? `${nameId}-error` : undefined}
-          className={inputClassName}
-        />
-        {errors.name && (
-          <p id={`${nameId}-error`} role="alert" className="text-[15px] text-danger-700">
-            {errors.name}
-          </p>
-        )}
-      </div>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1.5 text-[15px] font-semibold text-ink">Plaatsen als</legend>
+        {(
+          [
+            [false, userName, 'Je gebruikersnaam staat bij je review.'],
+            [true, 'Anoniem', 'Je naam wordt niet getoond.'],
+          ] as const
+        ).map(([value, label, hint]) => (
+          <label
+            key={label}
+            className={cn(
+              'flex min-h-13 cursor-pointer items-center gap-3 rounded-field bg-fill px-4 py-2 ring-2 transition-shadow duration-150',
+              anonymous === value ? 'ring-accent-700' : 'ring-transparent',
+            )}
+          >
+            <input
+              id={value ? undefined : nameId}
+              type="radio"
+              name={nameId}
+              checked={anonymous === value}
+              onChange={() => setAnonymous(value)}
+              className="size-5 accent-[var(--color-accent-700)]"
+            />
+            <span className="flex flex-col">
+              <span className="text-[17px] text-ink">{label}</span>
+              <span className="text-[13px] text-muted">{hint}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
 
       <fieldset
         className="flex flex-col gap-1.5"

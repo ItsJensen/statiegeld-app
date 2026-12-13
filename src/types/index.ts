@@ -10,9 +10,14 @@ export interface Location {
   reviews: Review[];
 }
 export interface Charity { id: string; name: string; description: string; goalAmount: number; raisedAmount: number; verified: boolean }
-export type TransactionType = 'deposit' | 'donation' | 'payout' | 'reward';
+export type TransactionType = 'deposit' | 'donation' | 'payout' | 'reward' | 'savings';
 export interface Transaction { id: string; type: TransactionType; amount: number; date: string; label: string; items?: number }
-export interface Reward { id: string; title: string; description: string; costPoints: number; sponsored?: boolean }
+export type DeliveryOption = 'send' | 'pickup';
+/** `store`: tegoedbon die je in een winkel laat zien. `shop`: product dat je laat bezorgen of afhaalt. */
+export interface Reward { id: string; kind: 'store' | 'shop'; title: string; description: string; costPoints: number; partner?: string; sponsored?: boolean; delivery?: DeliveryOption[] }
+export interface Redemption { code: string; delivery?: DeliveryOption; date: string }
 export interface LeaderboardEntry { id: string; name: string; items: number; isUser?: boolean }
 export interface FaqItem { id: string; question: string; answer: string; keywords: string[]; category: 'faq' | 'tip' }
-export interface SavingsGoal { name: string; targetAmount: number }
+/** Spaardoel met een eigen potje, los van het saldo. */
+export interface SavingsGoal { id: string; name: string; targetAmount: number; saved: number }
+export type ContainerType = 'can' | 'small' | 'large';
