@@ -5,7 +5,8 @@ import { INITIAL_USER, pointsFor } from '../data/constants';
 import { locations as seedLocations } from '../data/locations';
 import { rewards } from '../data/rewards';
 import { createInitialTransactions } from '../data/transactions';
-import { roundCents } from '../lib/format';
+import { formatEuro, roundCents } from '../lib/format';
+import { variantOf } from './useAbTest';
 import type { Charity, DeliveryOption, Location, Redemption, Review, SavingsGoal, Transaction } from '../types';
 
 export type ActionResult = { ok: boolean; error?: string };
@@ -41,8 +42,13 @@ export interface AppActions {
   updateGoal: (id: string, name: string, targetAmount: number) => ActionResult;
   /** Verwijdert een spaardoel. Wat erin zat, gaat terug naar het saldo. */
   deleteGoal: (id: string) => ActionResult;
-  /** Zet geld van het saldo in een spaardoel. */
-  addToGoal: (id: string, amount: number) => ActionResult;
+  /**
+   * Zet geld van het saldo in een spaardoel.
+   * A/B-test versie A: een vol doel neemt niet meer aan; de rest gaat naar het volgende doel, en als er
+   * geen is, start er vanzelf een nieuw spaardoel. Versie B: alles gaat in het gekozen doel.
+   * `message` beschrijft voor de gebruiker waar het geld terecht is gekomen.
+   */
+  addToGoal: (id: string, amount: number) => ActionResult & { message?: string };
   /** Betaalt geld uit een spaardoel uit naar de (nep)rekening. */
   payoutFromGoal: (id: string, amount: number) => ActionResult;
   /** Wisselt een beloning in met punten. Weigert te weinig punten of een al ingewisselde beloning. */
@@ -210,21 +216,62 @@ export const useAppStore = create<AppStore>()(
         const error = validateAmount(amount, balance);
         if (error) return { ok: false, error };
         const safeAmount = roundCents(amount);
+
+        // Verdeel het bedrag over de doelen.
+        let next = goals.map((g) => ({ ...g }));
+        const parts: { goal: SavingsGoal; amount: number }[] = [];
+        let started: SavingsGoal | null = null;
+
+        if (variantOf('goals') === 'B') {
+          const target = next.find((g) => g.id === id)!;
+          target.saved = roundCents(target.saved + safeAmount);
+          parts.push({ goal: target, amount: safeAmount });
+        } else {
+          let rest = safeAmount;
+          const startIndex = next.findIndex((g) => g.id === id);
+          const order = [...next.slice(startIndex), ...next.slice(0, startIndex)];
+          for (const g of order) {
+            if (rest <= 0) break;
+            const room = roundCents(Math.max(0, g.targetAmount - g.saved));
+            const put = roundCents(Math.min(room, rest));
+            if (put > 0) {
+              g.saved = roundCents(g.saved + put);
+              parts.push({ goal: g, amount: put });
+              rest = roundCents(rest - put);
+            }
+          }
+          // Geen ruimte meer, of het gekozen doel is nu vol en er staat niets meer klaar: start een nieuw doel.
+          const allFull = next.every((g) => g.saved >= g.targetAmount);
+          if (rest > 0 || allFull) {
+            started = { id: uid('goal'), name: `${goal.name.replace(/ \(nieuw\)$/, '')} (nieuw)`, targetAmount: goal.targetAmount, saved: rest };
+            next = [...next, started];
+            if (rest > 0) parts.push({ goal: started, amount: rest });
+          }
+        }
+
+        const now = new Date().toISOString();
+        const txs: Transaction[] = parts.map((p) => ({
+          id: uid('tx'),
+          type: 'savings',
+          amount: -p.amount,
+          date: now,
+          label: `Naar spaardoel ${p.goal.name}`,
+        }));
         set((s) => ({
           balance: roundCents(s.balance - safeAmount),
-          goals: s.goals.map((g) => (g.id === id ? { ...g, saved: roundCents(g.saved + safeAmount) } : g)),
-          transactions: [
-            {
-              id: uid('tx'),
-              type: 'savings',
-              amount: -safeAmount,
-              date: new Date().toISOString(),
-              label: `Naar spaardoel ${goal.name}`,
-            },
-            ...s.transactions,
-          ],
+          goals: next,
+          transactions: [...txs.reverse(), ...s.transactions],
         }));
-        return { ok: true };
+
+        const reached = parts.find((p) => p.goal.id === id && p.goal.saved >= p.goal.targetAmount);
+        let message = `${formatEuro(safeAmount)} staat nu in ${parts[0]?.goal.name ?? goal.name}`;
+        if (parts.length === 1 && parts[0].goal.id !== id) message += ` (${goal.name} is al behaald)`;
+        if (parts.length > 1) {
+          message = `${parts.map((p) => `${formatEuro(p.amount)} naar ${p.goal.name}`).join(', ')}`;
+        }
+        if (started) message += `. Doel behaald! Nieuw spaardoel gestart: ${started.name}`;
+        else if (reached) message += '. Doel behaald!';
+        return { ok: true, message };
       },
 
       payoutFromGoal: (id, amount) => {

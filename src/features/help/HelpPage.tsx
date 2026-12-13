@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ChevronDown, Info, Lightbulb, Mail, Phone, RotateCcw, Send } from 'lucide-react';
+import { ChevronDown, FlaskConical, Info, Lightbulb, Mail, Phone, RotateCcw, Send } from 'lucide-react';
+import { ROUTES } from '../../app/routes';
 import { Button, Chip, Group, IconButton, ListRow, SectionTitle, inputClassName, useToast } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { faqItems, faqOnly, tips } from '../../data/faq';
@@ -226,6 +227,17 @@ export default function HelpPage() {
         <p className="text-[15px] text-muted">
           Deze gegevens zijn niet bereikbaar. In de demo wordt niemand gebeld of gemaild.
         </p>
+      </section>
+
+      <section aria-label="Testversie" className="flex flex-col gap-3">
+        <Group padded={false}>
+          <ListRow
+            to={ROUTES.abtest}
+            icon={<FlaskConical size={20} aria-hidden />}
+            title="Testversie (A/B)"
+            subtitle="Voor het testteam: kies versie A of B"
+          />
+        </Group>
       </section>
 
       <section aria-label="Demo resetten" className="flex flex-col gap-3">

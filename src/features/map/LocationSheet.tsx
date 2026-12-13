@@ -16,6 +16,7 @@ import { USER_POSITION } from '../../data/constants';
 import { cn } from '../../lib/cn';
 import { distanceKm, formatDate, formatDistance } from '../../lib/format';
 import { findBlockedWords } from '../../lib/wordFilter';
+import { useAbTest } from '../../store/useAbTest';
 import { useAppStore } from '../../store/useAppStore';
 import type { Location, MachineStatus, Review } from '../../types';
 
@@ -192,6 +193,8 @@ function ReviewForm({ locationId }: { locationId: string }) {
   const toast = useToast();
   const uid = useId();
   const userName = useAppStore((s) => s.userName);
+  // A/B-test: versie A heeft een keuze voor anoniem, versie B niet.
+  const allowAnonymous = useAbTest((s) => s.variants.review) === 'A';
   const [anonymous, setAnonymous] = useState(false);
   const [rating, setRating] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
   const [text, setText] = useState('');
@@ -220,7 +223,7 @@ function ReviewForm({ locationId }: { locationId: string }) {
       return;
     }
     if (rating === 0) return;
-    addReview(locationId, { author: anonymous ? 'Anoniem' : userName, rating, text: trimmedText });
+    addReview(locationId, { author: allowAnonymous && anonymous ? 'Anoniem' : userName, rating, text: trimmedText });
     toast('Bedankt, je review staat erbij.', { tone: 'success' });
     setText('');
     setRating(0);
@@ -232,6 +235,7 @@ function ReviewForm({ locationId }: { locationId: string }) {
         Schrijf een review
       </h3>
 
+      {allowAnonymous ? (
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1.5 text-[15px] font-semibold text-ink">Plaatsen als</legend>
         {(
@@ -262,6 +266,11 @@ function ReviewForm({ locationId }: { locationId: string }) {
           </label>
         ))}
       </fieldset>
+      ) : (
+        <p className="text-[15px] text-muted">
+          Je review staat erbij als <strong className="font-semibold text-ink">{userName}</strong>.
+        </p>
+      )}
 
       <fieldset
         className="flex flex-col gap-1.5"

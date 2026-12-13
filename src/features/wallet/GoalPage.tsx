@@ -6,6 +6,7 @@ import { Button, Group, ProgressBar, SectionTitle, useToast } from '../../compon
 import { DEMO_IBAN } from '../../data/constants';
 import { cn } from '../../lib/cn';
 import { formatEuro, roundCents } from '../../lib/format';
+import { useAbTest } from '../../store/useAbTest';
 import { useAppStore } from '../../store/useAppStore';
 import type { SavingsGoal } from '../../types';
 import { AmountField } from './AmountField';
@@ -102,6 +103,7 @@ function MoveMoney({ goal }: { goal: SavingsGoal }) {
   const payoutFromGoal = useAppStore((s) => s.payoutFromGoal);
   const toast = useToast();
 
+  const autoNext = useAbTest((s) => s.variants.goals) === 'A';
   const [mode, setMode] = useState<MoveMode>('add');
   const [raw, setRaw] = useState('');
   const [error, setError] = useState<string>();
@@ -119,16 +121,17 @@ function MoveMoney({ goal }: { goal: SavingsGoal }) {
       );
       return;
     }
-    const result = mode === 'add' ? addToGoal(goal.id, check.value) : payoutFromGoal(goal.id, check.value);
+    const result: { ok: boolean; error?: string; message?: string } =
+      mode === 'add' ? addToGoal(goal.id, check.value) : payoutFromGoal(goal.id, check.value);
     if (!result.ok) {
       setError(result.error ?? 'Dat is niet gelukt. Probeer het opnieuw.');
       return;
     }
     toast(
-      mode === 'add'
-        ? `${formatEuro(check.value)} staat nu in ${goal.name}`
+      mode === 'add' && result.message
+        ? result.message
         : `${formatEuro(check.value)} is onderweg naar je rekening`,
-      { tone: 'success' },
+      { tone: 'success', duration: 6000 },
     );
     setRaw('');
   };
@@ -170,7 +173,9 @@ function MoveMoney({ goal }: { goal: SavingsGoal }) {
         }}
         hint={
           mode === 'add'
-            ? `Beschikbaar saldo: ${formatEuro(balance)}`
+            ? `Beschikbaar saldo: ${formatEuro(balance)}${
+                autoNext ? '. Wat niet meer in dit doel past, gaat naar je volgende spaardoel.' : ''
+              }`
             : `In dit spaardoel: ${formatEuro(goal.saved)} · naar ${DEMO_IBAN}`
         }
         error={error}
@@ -204,6 +209,7 @@ function MoveMoney({ goal }: { goal: SavingsGoal }) {
 
 function GoalDetail({ goal }: { goal: SavingsGoal }) {
   const deleteGoal = useAppStore((s) => s.deleteGoal);
+  const autoNext = useAbTest((s) => s.variants.goals) === 'A';
   const toast = useToast();
   const navigate = useNavigate();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -226,8 +232,20 @@ function GoalDetail({ goal }: { goal: SavingsGoal }) {
         <ProgressBar value={goal.saved} max={goal.targetAmount} label={`Voortgang spaardoel ${goal.name}`} />
         <p className="text-[15px] leading-snug text-muted tabular-nums">
           {formatEuro(goal.saved)} van {formatEuro(goal.targetAmount)}
-          {left > 0 ? `, nog ${formatEuro(left)} te gaan` : ', doel bereikt'}
+          {left > 0 ? `, nog ${formatEuro(left)} te gaan` : ', doel behaald'}
         </p>
+        {left === 0 && (
+          <p className="text-[15px] text-ink">
+            {autoNext
+              ? 'Dit doel is behaald. Geld dat je toevoegt, gaat naar je volgende spaardoel. Is er geen, dan start er vanzelf een nieuw.'
+              : 'Dit doel is behaald. Wil je verder sparen? Stel dan zelf een nieuw spaardoel in.'}
+          </p>
+        )}
+        {left === 0 && !autoNext && (
+          <Button variant="secondary" to={goalPath()} className="self-start" icon={<Target size={18} aria-hidden />}>
+            Nieuw spaardoel instellen
+          </Button>
+        )}
       </Group>
 
       <MoveMoney goal={goal} />

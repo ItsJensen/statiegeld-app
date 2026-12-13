@@ -1,13 +1,19 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { BigNumber } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { useAbTest } from '../../store/useAbTest';
 import { useAppStore } from '../../store/useAppStore';
 import { RewardList } from './RewardList';
 import { ScoreboardPanel } from './ScoreboardPanel';
 
-type TabId = 'scoreboard' | 'rewards' | 'shop';
+type TabId = 'scoreboard' | 'rewards' | 'shop' | 'combined';
 
-const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
+// A/B-test: versie A zet beloningen en shop samen op één tabblad, versie B houdt ze gescheiden.
+const TABS_A: ReadonlyArray<{ id: TabId; label: string }> = [
+  { id: 'scoreboard', label: 'Scoreboard' },
+  { id: 'combined', label: 'Beloningen & shop' },
+];
+const TABS_B: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'scoreboard', label: 'Scoreboard' },
   { id: 'rewards', label: 'Beloningen' },
   { id: 'shop', label: 'Shop' },
@@ -15,7 +21,11 @@ const TABS: ReadonlyArray<{ id: TabId; label: string }> = [
 
 export default function RewardsPage() {
   const points = useAppStore((s) => s.points);
-  const [selected, setSelected] = useState<TabId>('scoreboard');
+  const combined = useAbTest((s) => s.variants.rewards) === 'A';
+  const TABS = combined ? TABS_A : TABS_B;
+  const [chosen, setSelected] = useState<TabId>('scoreboard');
+  // Bij wisselen van versie kan een tabblad verdwijnen: val dan terug op het scoreboard.
+  const selected: TabId = TABS.some((t) => t.id === chosen) ? chosen : 'scoreboard';
   const baseId = useId();
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
 
@@ -48,7 +58,7 @@ export default function RewardsPage() {
           role="tablist"
           aria-label="Onderdelen van beloningen"
           onKeyDown={handleTabKeyDown}
-          className="grid grid-cols-3 gap-1 rounded-button bg-fill p-1"
+          className={cn('grid gap-1 rounded-button bg-fill p-1', combined ? 'grid-cols-2' : 'grid-cols-3')}
         >
           {TABS.map((tab) => {
             const isSelected = tab.id === selected;
@@ -85,6 +95,22 @@ export default function RewardsPage() {
           {selected === 'scoreboard' && <ScoreboardPanel />}
           {selected === 'rewards' && <RewardList mode="store" />}
           {selected === 'shop' && <RewardList mode="shop" />}
+          {selected === 'combined' && (
+            <div className="flex flex-col gap-8">
+              <section aria-labelledby="combined-store" className="flex flex-col gap-3">
+                <h2 id="combined-store" className="text-[20px] leading-tight font-bold tracking-[-0.01em]">
+                  Tegoedbonnen voor de kassa
+                </h2>
+                <RewardList mode="store" />
+              </section>
+              <section aria-labelledby="combined-shop" className="flex flex-col gap-3">
+                <h2 id="combined-shop" className="text-[20px] leading-tight font-bold tracking-[-0.01em]">
+                  Producten bestellen
+                </h2>
+                <RewardList mode="shop" />
+              </section>
+            </div>
+          )}
         </div>
       </div>
     </div>

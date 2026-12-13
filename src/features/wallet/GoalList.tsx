@@ -1,7 +1,8 @@
 import { ChevronRight, Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../../app/routes';
-import { Group, ListRow, ProgressBar } from '../../components/ui';
+import { Check } from 'lucide-react';
+import { Chip, Group, ListRow, ProgressBar } from '../../components/ui';
 import { formatEuro, roundCents } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
 
@@ -37,9 +38,13 @@ export function GoalList({ limit }: { limit?: number }) {
                 max={goal.targetAmount}
                 label={`Voortgang spaardoel ${goal.name}`}
               />
-              <span className="mt-2 block text-[15px] text-muted">
-                {left > 0 ? `Nog ${formatEuro(left)} te gaan` : 'Doel bereikt'}
-              </span>
+              {left > 0 ? (
+                <span className="mt-2 block text-[15px] text-muted">Nog {formatEuro(left)} te gaan</span>
+              ) : (
+                <Chip tone="ok" icon={<Check size={16} aria-hidden />} className="mt-2">
+                  Behaald
+                </Chip>
+              )}
             </Link>
           </li>
         );

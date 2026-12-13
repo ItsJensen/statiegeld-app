@@ -12,6 +12,7 @@ export const ROUTES = {
   stats: '/statistieken',
   rewards: '/beloningen',
   help: '/hulp',
+  abtest: '/testversie',
 } as const;
 
 /**
@@ -45,6 +46,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   [ROUTES.stats]: { title: 'Statistieken', layout: 'sub', back: ROUTES.home },
   [ROUTES.rewards]: { title: 'Beloningen', layout: 'root' },
   [ROUTES.help]: { title: 'Hulp', layout: 'sub', back: ROUTES.home },
+  [ROUTES.abtest]: { title: 'Testversie (A/B)', layout: 'sub', back: ROUTES.help },
 };
 
 /** Meta voor onbekende paden (de 404-pagina). */

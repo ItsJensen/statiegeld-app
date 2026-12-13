@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import ConnectPage from '../features/deposit/ConnectPage';
 import DepositDonePage from '../features/deposit/DepositDonePage';
 import DepositPage from '../features/deposit/DepositPage';
+import AbTestPage from '../features/help/AbTestPage';
 import HelpPage from '../features/help/HelpPage';
 import HomePage from '../features/home/HomePage';
 import MapPage from '../features/map/MapPage';
@@ -32,6 +33,7 @@ export function AppRoutes() {
         <Route path={ROUTES.stats} element={<StatsPage />} />
         <Route path={ROUTES.rewards} element={<RewardsPage />} />
         <Route path={ROUTES.help} element={<HelpPage />} />
+        <Route path={ROUTES.abtest} element={<AbTestPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
