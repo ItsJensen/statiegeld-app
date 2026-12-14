@@ -1,4 +1,4 @@
-import { Activity, Clock, MapPin, Star } from 'lucide-react';
+import { Activity, Clock, Coins, MapPin, Recycle, Star } from 'lucide-react';
 import { useId, useMemo, useState, type FormEvent } from 'react';
 import { openRoute } from './route';
 import {
@@ -12,7 +12,8 @@ import {
   textareaClassName,
   useToast,
 } from '../../components/ui';
-import { USER_POSITION } from '../../data/constants';
+import { useLocations } from '../../data/useLocations';
+import { useEffectivePosition } from '../../lib/userPosition';
 import { cn } from '../../lib/cn';
 import { distanceKm, formatDate, formatDistance } from '../../lib/format';
 import { findBlockedWords } from '../../lib/wordFilter';
@@ -54,7 +55,8 @@ function SheetContent({
   location: Location;
   onSelectLocation: (id: string) => void;
 }) {
-  const allLocations = useAppStore((s) => s.locations);
+  const allLocations = useLocations();
+  const userPos = useEffectivePosition();
 
   const average = useMemo(() => {
     if (location.reviews.length === 0) return null;
@@ -66,10 +68,10 @@ function SheetContent({
     return (
       allLocations
         .filter((l) => l.status === 'working' && l.id !== location.id)
-        .map((l) => ({ l, km: distanceKm(USER_POSITION, l) }))
+        .map((l) => ({ l, km: distanceKm(userPos, l) }))
         .sort((a, b) => a.km - b.km)[0] ?? null
     );
-  }, [allLocations, location.id, location.status]);
+  }, [allLocations, location.id, location.status, userPos]);
 
   const canDeposit = location.status === 'working';
   const reasonId = useId();
@@ -92,10 +94,26 @@ function SheetContent({
           title={
             <>
               <span className="sr-only">Openingstijden: </span>
-              {location.openingHours}
+              {location.info ? `Vandaag ${location.openingHours}` : location.openingHours}
             </>
           }
         />
+        {location.info && (
+          <>
+            <ListRow
+              icon={<Recycle size={20} aria-hidden />}
+              title={location.info.hasMachine ? 'Statiegeldautomaat aanwezig' : 'Geen automaat: inleveren bij de balie'}
+              subtitle={location.info.accepts.join(' · ')}
+            />
+            {location.info.payout.length > 0 && (
+              <ListRow
+                icon={<Coins size={20} aria-hidden />}
+                title="Je geld krijgen via"
+                subtitle={location.info.payout.join(' · ')}
+              />
+            )}
+          </>
+        )}
         <ListRow
           icon={<Activity size={20} aria-hidden />}
           title={
@@ -104,6 +122,7 @@ function SheetContent({
               <CrowdChip crowd={location.crowd} />
             </span>
           }
+          subtitle={location.info ? 'Status en drukte zijn gesimuleerd in deze demo' : undefined}
         />
         <ListRow
           icon={<Star size={20} className="fill-warn text-warn" aria-hidden />}

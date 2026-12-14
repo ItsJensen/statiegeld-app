@@ -14,7 +14,8 @@ import {
   inputClassName,
   useToast,
 } from '../../components/ui';
-import { USER_POSITION } from '../../data/constants';
+import { useLocations } from '../../data/useLocations';
+import { useEffectivePosition } from '../../lib/userPosition';
 import { distanceKm, formatDate, formatDistance, formatEuro } from '../../lib/format';
 import { useAppStore } from '../../store/useAppStore';
 import type { Transaction } from '../../types';
@@ -106,11 +107,12 @@ export default function HomePage() {
   const [nameOpen, setNameOpen] = useState(false);
   const balance = useAppStore((s) => s.balance);
   const transactions = useAppStore((s) => s.transactions);
-  const locations = useAppStore((s) => s.locations);
+  const locations = useLocations();
+  const userPos = useEffectivePosition();
 
   const nearest = [...locations]
     .filter((l) => l.status === 'working')
-    .sort((a, b) => distanceKm(USER_POSITION, a) - distanceKm(USER_POSITION, b))[0];
+    .sort((a, b) => distanceKm(userPos, a) - distanceKm(userPos, b))[0];
 
   const historyHiddenBefore = useAppStore((s) => s.historyHiddenBefore);
   const latest = transactions.filter((t) => !historyHiddenBefore || t.date > historyHiddenBefore).slice(0, 3);
@@ -148,7 +150,7 @@ export default function HomePage() {
               title={nearest.name}
               subtitle={
                 <>
-                  {formatDistance(distanceKm(USER_POSITION, nearest))} van je vandaan
+                  {formatDistance(distanceKm(userPos, nearest))} van je vandaan
                   <span className="mt-2 flex flex-wrap gap-2">
                     <StatusChip status={nearest.status} />
                     <CrowdChip crowd={nearest.crowd} />

@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { CircleCheck, MapPin, QrCode, Shuffle } from 'lucide-react';
 import { Button, CrowdChip, EmptyState, StatusChip, useToast } from '../../components/ui';
 import { ROUTES } from '../../app/routes';
-import { USER_POSITION } from '../../data/constants';
+import { useLocations } from '../../data/useLocations';
+import { useEffectivePosition } from '../../lib/userPosition';
 import { cn } from '../../lib/cn';
 import { distanceKm, formatDistance } from '../../lib/format';
-import { useAppStore } from '../../store/useAppStore';
 import { useDepositSession } from './depositSession';
 
 type ScanPhase = 'idle' | 'scanning' | 'connected';
@@ -22,7 +22,8 @@ function Corner({ className }: { className: string }) {
 export default function ConnectPage() {
   const navigate = useNavigate();
   const toast = useToast();
-  const locations = useAppStore((s) => s.locations);
+  const locations = useLocations();
+  const userPos = useEffectivePosition();
   const startSession = useDepositSession((s) => s.startSession);
 
   const [phase, setPhase] = useState<ScanPhase>('idle');
@@ -34,8 +35,9 @@ export default function ConnectPage() {
     () =>
       locations
         .filter((l) => l.status === 'working')
-        .sort((a, b) => distanceKm(USER_POSITION, a) - distanceKm(USER_POSITION, b)),
-    [locations],
+        .sort((a, b) => distanceKm(userPos, a) - distanceKm(userPos, b))
+        .slice(0, 10),
+    [locations, userPos],
   );
   const [demoIndex, setDemoIndex] = useState(0);
   const target = working.length > 0 ? working[demoIndex % working.length] : null;
@@ -70,7 +72,7 @@ export default function ConnectPage() {
     );
   }
 
-  const distance = formatDistance(distanceKm(USER_POSITION, target));
+  const distance = formatDistance(distanceKm(userPos, target));
   const busy = phase !== 'idle';
 
   return (

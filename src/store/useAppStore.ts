@@ -2,12 +2,11 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { charities as seedCharities } from '../data/charities';
 import { INITIAL_USER, pointsFor } from '../data/constants';
-import { locations as seedLocations } from '../data/locations';
 import { rewards } from '../data/rewards';
 import { createInitialTransactions } from '../data/transactions';
 import { formatEuro, roundCents } from '../lib/format';
 import { variantOf } from './useAbTest';
-import type { Charity, DeliveryOption, Location, Redemption, Review, SavingsGoal, Transaction } from '../types';
+import type { Charity, DeliveryOption, Redemption, Review, SavingsGoal, Transaction } from '../types';
 
 export type ActionResult = { ok: boolean; error?: string };
 export type NewReview = Omit<Review, 'id' | 'date'>;
@@ -24,7 +23,8 @@ export interface AppState {
   redemptions: Record<string, Redemption>;
   /** Transacties van voor dit moment worden niet meer getoond in de lijsten (wel meegeteld in statistieken). */
   historyHiddenBefore: string | null;
-  locations: Location[];
+  /** Reviews die de gebruiker zelf schreef, per inleverpunt-id (nieuwste eerst). */
+  reviews: Record<string, Review[]>;
   charities: Charity[];
 }
 
@@ -73,7 +73,7 @@ function createInitialState(): AppState {
     goals: [{ id: 'goal-schoenen', name: 'Nieuwe hardloopschoenen', targetAmount: 20, saved: 2 }],
     redemptions: {},
     historyHiddenBefore: null,
-    locations: structuredClone(seedLocations),
+    reviews: {},
     charities: structuredClone(seedCharities),
   };
 }
@@ -335,11 +335,7 @@ export const useAppStore = create<AppStore>()(
           id: uid('rev'),
           date: new Date().toISOString().slice(0, 10),
         };
-        set((s) => ({
-          locations: s.locations.map((l) =>
-            l.id === locationId ? { ...l, reviews: [full, ...l.reviews] } : l,
-          ),
-        }));
+        set((s) => ({ reviews: { ...s.reviews, [locationId]: [full, ...(s.reviews[locationId] ?? [])] } }));
       },
 
       // Naam blijft bewaard bij het resetten van de demo.
@@ -347,13 +343,17 @@ export const useAppStore = create<AppStore>()(
     }),
     {
       name: 'statiegeld-demo',
-      version: 3,
-      // Tot v3 was er één spaardoel zonder eigen potje en 5 punten per verpakking.
-      // Oude demodata is daardoor niet meer kloppend: begin opnieuw, maar houd de naam.
-      migrate: (persisted) => ({
-        ...createInitialState(),
-        userName: (persisted as Partial<AppState> | undefined)?.userName ?? INITIAL_USER.name,
-      }),
+      version: 4,
+      migrate: (persisted, version) => {
+        const old = (persisted ?? {}) as Partial<AppState> & { locations?: unknown };
+        // Tot v3 was er één spaardoel zonder eigen potje en 5 punten per verpakking.
+        // Die demodata klopt niet meer: begin opnieuw, maar houd de naam.
+        if (version < 3) return { ...createInitialState(), userName: old.userName ?? INITIAL_USER.name };
+        // v4: echte inleverpunten; de verzonnen automaten (met reviews) staan niet meer in de opslag.
+        const { locations: _dropped, ...rest } = old;
+        void _dropped;
+        return { ...createInitialState(), ...rest, reviews: {} } as AppState;
+      },
       // Alleen data bewaren, geen functies.
       partialize: (s): AppState => ({
         userName: s.userName,
@@ -364,7 +364,7 @@ export const useAppStore = create<AppStore>()(
         goals: s.goals,
         redemptions: s.redemptions,
         historyHiddenBefore: s.historyHiddenBefore,
-        locations: s.locations,
+        reviews: s.reviews,
         charities: s.charities,
       }),
     },

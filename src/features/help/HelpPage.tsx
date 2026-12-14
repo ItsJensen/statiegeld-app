@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { DataModeSwitch } from './DataModeSwitch';
 import { ChevronDown, FlaskConical, Info, Lightbulb, Mail, Phone, RotateCcw, Send } from 'lucide-react';
 import { ROUTES } from '../../app/routes';
 import { Button, Chip, Group, IconButton, ListRow, SectionTitle, inputClassName, useToast } from '../../components/ui';
@@ -72,6 +73,7 @@ export default function HelpPage() {
 
   return (
     <div className="flex flex-col gap-8">
+      <DataModeSwitch />
       <p className="text-[15px] text-muted">
         Stel een vraag, of bekijk de veelgestelde vragen en tips.
       </p>

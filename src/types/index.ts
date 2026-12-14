@@ -6,8 +6,21 @@ export interface Location {
   id: string; name: string; address: string;
   lat: number; lng: number;
   status: MachineStatus; crowd: Crowd;
-  openingHours: string;        // bv. "08:00–21:00"
+  openingHours: string;        // bv. "08:00–21:00" (vandaag)
   reviews: Review[];
+  /** Alleen bij echte inleverpunten (Statiegeld Nederland, Locatiewijzer). */
+  info?: LocationInfo;
+}
+export interface LocationInfo {
+  /** Wat je er kunt inleveren, bv. ['Grote PET-flessen', 'Blikjes'] */
+  accepts: string[];
+  /** Hoe je je geld krijgt, bv. ['Bonnetje', 'Doneren'] */
+  payout: string[];
+  hasMachine: boolean;
+  freeAccess: boolean;
+  bulk: boolean;
+  /** Openingstijden ma t/m zo */
+  week: string[];
 }
 export interface Charity { id: string; name: string; description: string; goalAmount: number; raisedAmount: number; verified: boolean }
 export type TransactionType = 'deposit' | 'donation' | 'payout' | 'reward' | 'savings';

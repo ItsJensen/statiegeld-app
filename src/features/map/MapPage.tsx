@@ -1,13 +1,15 @@
 import type L from 'leaflet';
-import { LocateFixed, Navigation } from 'lucide-react';
+import { LocateFixed, MapPin, Navigation } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AttributionControl, MapContainer, Marker, TileLayer } from 'react-leaflet';
 import { useSearchParams } from 'react-router-dom';
 import { IconButton } from '../../components/ui';
 import { USER_POSITION } from '../../data/constants';
+import { useLocations } from '../../data/useLocations';
+import { useEffectivePosition, useUserPosition } from '../../lib/userPosition';
+import { useDataMode } from '../../store/useDataMode';
 import { cn } from '../../lib/cn';
 import { distanceKm, statusLabel } from '../../lib/format';
-import { useAppStore } from '../../store/useAppStore';
 import type { Location } from '../../types';
 import { LocationSheet } from './LocationSheet';
 import { MapPanel, type MapItem } from './MapPanel';
@@ -24,6 +26,29 @@ const FILTERS: { key: FilterKey; label: string }[] = [
 
 const MAP_CENTER: [number, number] = [USER_POSITION.lat, USER_POSITION.lng];
 const MAP_ZOOM = 14;
+/** Onder deze zoom tekenen we geen markers: duizenden punten tegelijk maken de kaart traag. */
+const MIN_MARKER_ZOOM = 12;
+/** Maximaal aantal markers tegelijk (dichtst bij het midden van de kaart). */
+const MAX_MARKERS = 400;
+/** Lijst onderin: punten binnen deze afstand van de gebruiker, maximaal NEARBY_MAX. */
+const NEARBY_KM = 5;
+const NEARBY_MAX = 30;
+
+interface MapView {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+  zoom: number;
+  lat: number;
+  lng: number;
+}
+
+function readView(map: L.Map): MapView {
+  const b = map.getBounds().pad(0.25);
+  const c = map.getCenter();
+  return { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast(), zoom: map.getZoom(), lat: c.lat, lng: c.lng };
+}
 /** Hoogte van de rij met "Dichtstbijzijnde" en "Mijn locatie" boven het paneel (48 px + 12 px) */
 const ACTION_ROW = 60;
 
@@ -112,7 +137,14 @@ function LocationMarker({
 }
 
 export default function MapPage() {
-  const locations = useAppStore((s) => s.locations);
+  const locations = useLocations();
+  const userPos = useEffectivePosition();
+  const testMode = useDataMode((s) => s.mode === 'test');
+  const gpsSource = useUserPosition((s) => s.source);
+  // In de testmodus is de vaste locatie 'de' locatie: geen knop om locatie te delen.
+  const posSource = testMode ? 'gps' : gpsSource;
+  const posStatus = useUserPosition((s) => s.status);
+  const requestPosition = useUserPosition((s) => s.request);
   const [searchParams] = useSearchParams();
   const locParam = searchParams.get('loc');
 
@@ -124,27 +156,48 @@ export default function MapPage() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [request, setRequest] = useState<FocusRequest | null>(null);
+  const [view, setView] = useState<MapView | null>(null);
 
   const sorted = useMemo<MapItem[]>(
     () =>
       locations
-        .map((location) => ({ location, km: distanceKm(USER_POSITION, location) }))
+        .map((location) => ({ location, km: distanceKm(userPos, location) }))
         .sort((a, b) => a.km - b.km),
-    [locations],
+    [locations, userPos],
   );
 
-  const visible = useMemo(() => sorted.filter(({ location }) => matchesFilter(location, filter)), [sorted, filter]);
+  const filtered = useMemo(() => sorted.filter(({ location }) => matchesFilter(location, filter)), [sorted, filter]);
+
+  // Lijst onderin: alleen de punten in de buurt van de gebruiker.
+  const visible = useMemo(() => {
+    const near = filtered.filter((item) => item.km <= NEARBY_KM).slice(0, NEARBY_MAX);
+    return near.length > 0 ? near : filtered.slice(0, 5);
+  }, [filtered]);
+
+  // Markers: alleen binnen het zichtbare kaartdeel, en pas vanaf MIN_MARKER_ZOOM.
+  const markers = useMemo(() => {
+    if (!view || view.zoom < MIN_MARKER_ZOOM) return [];
+    const inView = filtered.filter(
+      ({ location: l }) => l.lat >= view.south && l.lat <= view.north && l.lng >= view.west && l.lng <= view.east,
+    );
+    if (inView.length <= MAX_MARKERS) return inView;
+    return inView
+      .map((item) => ({ item, d: distanceKm(view, item.location) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, MAX_MARKERS)
+      .map(({ item }) => item);
+  }, [filtered, view]);
 
   const nearestWorking = useMemo(() => sorted.find(({ location }) => location.status === 'working') ?? null, [sorted]);
 
   // Het paneel toont de selectie, of anders de dichtstbijzijnde werkende automaat in het filter.
   const current = useMemo(
     () =>
-      visible.find(({ location }) => location.id === selectedId) ??
+      filtered.find(({ location }) => location.id === selectedId) ??
       visible.find(({ location }) => location.status === 'working') ??
       visible[0] ??
       null,
-    [visible, selectedId],
+    [visible, filtered, selectedId],
   );
 
   const detailLocation = detailId ? (locations.find((l) => l.id === detailId) ?? null) : null;
@@ -179,9 +232,28 @@ export default function MapPage() {
     if (locParam && locations.some((l) => l.id === locParam)) {
       selectLocation(locParam, { instant: true });
     } else if (first) {
-      setRequest({ ...USER_POSITION, minZoom: MAP_ZOOM, instant: true });
+      setRequest({ ...userPos, minZoom: MAP_ZOOM, instant: true });
     }
-  }, [map, locParam, locations, selectLocation]);
+  }, [map, locParam, locations, selectLocation, userPos]);
+
+  // Zodra de echte locatie binnen is: kaart daarheen, tenzij er al een punt gekozen is.
+  const centeredOnGps = useRef(false);
+  useEffect(() => {
+    if (posSource !== 'gps' || centeredOnGps.current) return;
+    centeredOnGps.current = true;
+    if (!selectedId) setRequest({ ...userPos, minZoom: MAP_ZOOM });
+  }, [posSource, userPos, selectedId]);
+
+  // Bijhouden welk deel van de kaart zichtbaar is (voor de markers).
+  useEffect(() => {
+    if (!map) return;
+    const update = () => setView(readView(map));
+    update();
+    map.on('moveend', update);
+    return () => {
+      map.off('moveend', update);
+    };
+  }, [map]);
 
   // Een tik op de kaart klapt de uitgeklapte lijst weer in.
   useEffect(() => {
@@ -205,10 +277,15 @@ export default function MapPage() {
 
   const goToUser = () => {
     setExpanded(false);
-    setRequest({ ...USER_POSITION, minZoom: 15 });
+    if (posSource !== 'gps') {
+      centeredOnGps.current = false;
+      requestPosition();
+    }
+    setRequest({ ...userPos, minZoom: 15 });
   };
 
-  const statusText = `${visible.length} ${visible.length === 1 ? 'locatie' : 'locaties'} zichtbaar`;
+  const statusText = `${markers.length} ${markers.length === 1 ? 'inleverpunt' : 'inleverpunten'} op de kaart`;
+  const zoomedOut = !!view && view.zoom < MIN_MARKER_ZOOM;
 
   return (
     <div ref={rootRef} className="map-root relative h-full w-full overflow-hidden">
@@ -223,7 +300,7 @@ export default function MapPage() {
         >
           <TileLayer url={TILES.url} subdomains={TILES.subdomains} attribution={TILES.attribution} maxZoom={19} />
           <AttributionControl position="topright" prefix={false} />
-          {visible.map(({ location }) => (
+          {markers.map(({ location }) => (
             <LocationMarker
               key={location.id}
               location={location}
@@ -231,7 +308,7 @@ export default function MapPage() {
               onSelect={selectLocation}
             />
           ))}
-          <Marker position={MAP_CENTER} icon={userIcon} interactive={false} keyboard={false} zIndexOffset={2000} />
+          <Marker position={[userPos.lat, userPos.lng]} icon={userIcon} interactive={false} keyboard={false} zIndexOffset={2000} />
         </MapContainer>
       </div>
 
@@ -261,6 +338,29 @@ export default function MapPage() {
           );
         })}
       </div>
+
+      {(zoomedOut || posSource !== 'gps') && (
+        <div
+          className="pointer-events-none absolute inset-x-3 z-(--z-float) flex flex-col items-start gap-2"
+          style={{ top: 'calc(env(safe-area-inset-top) + 68px)' }}
+        >
+          {posSource !== 'gps' && posStatus !== 'asking' && (
+            <button
+              type="button"
+              onClick={goToUser}
+              className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-4 text-[15px] font-semibold text-ink shadow-float hover:bg-fill"
+            >
+              <MapPin size={18} className="text-accent-700" aria-hidden />
+              {posStatus === 'denied' ? 'Locatie geweigerd: je ziet Utrecht' : 'Gebruik mijn locatie'}
+            </button>
+          )}
+          {zoomedOut && (
+            <p className="rounded-full bg-ink px-4 py-2 text-[15px] font-semibold text-white shadow-float">
+              Zoom in om inleverpunten te zien
+            </p>
+          )}
+        </div>
+      )}
 
       <div
         className="pointer-events-none absolute inset-x-3 z-(--z-float) flex flex-col gap-3"

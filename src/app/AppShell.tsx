@@ -2,7 +2,11 @@ import { ChevronLeft, CircleHelp, House, Map, QrCode, Trophy, Wallet, type Lucid
 import { useEffect, useRef, type RefObject } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { IconButton } from '../components/ui';
+import { useInleverpunten } from '../data/inleverpunten';
 import { cn } from '../lib/cn';
+import { useUserPosition } from '../lib/userPosition';
+import { LocationPrompt } from './LocationPrompt';
+import { useDataMode } from '../store/useDataMode';
 import { NOT_FOUND_META, ROUTE_META, ROUTES, type RouteLayout } from './routes';
 
 interface NavItem {
@@ -69,6 +73,14 @@ export default function AppShell() {
   const depositActive = pathname.startsWith('/inleveren');
   const mainRef = useRef<HTMLElement>(null);
 
+  // Bij het openen: inleverpunten laden en de echte locatie opvragen (de browser vraagt eenmalig toestemming).
+  useEffect(() => {
+    useInleverpunten.getState().load();
+    // Eerder toestemming gegeven: direct de locatie ophalen. Anders vraagt de pop-up het eerst.
+    const pos = useUserPosition.getState();
+    if (pos.consent && pos.status === 'idle' && useDataMode.getState().mode === 'live') pos.request();
+  }, []);
+
   // Elke route krijgt een eigen documenttitel (WCAG 2.4.2).
   useEffect(() => {
     document.title = meta.title === 'Statiegeld' ? 'Statiegeld' : `${meta.title} - Statiegeld`;
@@ -77,6 +89,7 @@ export default function AppShell() {
   return (
     <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-clip bg-bg">
       <ScrollToTop target={mainRef} />
+      <LocationPrompt />
 
       {layout === 'sub' && (
         <header className="grid h-[calc(52px+env(safe-area-inset-top))] shrink-0 grid-cols-[44px_1fr_44px] items-center gap-2 px-5 pt-[env(safe-area-inset-top)]">
