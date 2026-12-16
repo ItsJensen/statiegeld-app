@@ -502,8 +502,6 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; max-width: 90ch
     const prevVerp = prevMonths.length ? verpOf(DATA.inl.filter((r) => prevMonths.includes(monthOf[r[0]]) && locOk(r[1]))) : null;
     const delta = prevVerp ? (verp - prevVerp) / prevVerp : null;
     const mlist = months.slice(Math.min(state.from, state.to), Math.max(state.from, state.to) + 1);
-    const recyc = DATA.extern.filter((e) => e[1] === 'blik' && mlist.includes(e[0]) && e[3] != null);
-    const recAvg = recyc.length ? recyc.reduce((x, e) => x + e[3], 0) / recyc.length / 100 : null;
     const national = state.regio === '' && !state.type && state.loc === '';
 
     $('#page').innerHTML = `
@@ -512,7 +510,6 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; max-width: 90ch
         ${tile({ label: 'Uitgekeerd statiegeld', value: eur(statiegeld), meta: `Gemiddeld ${verp ? eur(statiegeld / verp, 3) : '–'} per verpakking` })}
         ${tile({ label: 'Weigerpercentage', value: pct(verp + geweigerd ? geweigerd / (verp + geweigerd) : null, 2), meta: `${nf().format(geweigerd)} verpakkingen geweigerd door de automaat` })}
         ${tile({ label: 'Verpakkingen per inleverbeurt', value: beurten ? nf(1).format(verp / beurten) : '–', meta: `${nf().format(beurten)} inleverbeurten in de periode` })}
-        ${tile({ label: 'Recycling aluminium', value: pct(recAvg, 1), meta: 'Externe bron (Verpact), landelijk (Log 3.8)' })}
       </div>
       <div class="grid">
         ${card('c-week', 'Ingeleverde verpakkingen per week', 'PET-flessen en blikjes apart, zodat je ziet welk materiaal groeit (Log 3.2).', 'span-6', `<p class="legend"><span><i class="line" style="background:${t.pet}"></i>PET-flessen</span><span><i class="line" style="background:${t.blik}"></i>Blikjes</span></p>`)}
