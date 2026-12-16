@@ -115,7 +115,7 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; max-width: 90ch
   <header class="top">
     <div>
       <h1>Statiegeld Nederland · dashboard</h1>
-      <p class="sub">Inzicht in wallet-saldo, goede doelen en logistiek van de statiegeld-app. Juni t/m november 2026.</p>
+      <p class="sub">Inzicht in wallet-saldo, goede doelen en inleveren via de statiegeld-app. Juni t/m november 2026.</p>
     </div>
     <span style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><a href="../">Naar de app</a><span class="badge" title="De cijfers zijn verzonnen voor het schoolproject (taak 7.2)">Gesimuleerde data · groep 4</span></span>
   </header>
@@ -123,7 +123,7 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; max-width: 90ch
   <nav class="tabs" role="tablist" aria-label="Pagina's van het dashboard">
     <button role="tab" id="tab-finance" aria-controls="page" aria-selected="true" data-page="finance">Finance</button>
     <button role="tab" id="tab-doelen" aria-controls="page" aria-selected="false" data-page="doelen">Goede doelen en partners</button>
-    <button role="tab" id="tab-logistiek" aria-controls="page" aria-selected="false" data-page="logistiek">Logistiek en duurzaamheid</button>
+    <button role="tab" id="tab-logistiek" aria-controls="page" aria-selected="false" data-page="logistiek">Inleveren en duurzaamheid</button>
   </nav>
 
   <div class="filters" role="group" aria-label="Filters">
@@ -304,7 +304,8 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; max-width: 90ch
     const cred = DATA.cred.filter((r) => r[0] >= a && r[0] <= b && locOk(r[1]));
     const credited = sumIdx(cred, 2);
     const kloppend = appAmount ? credited / appAmount : null;
-    const peaks = DATA.peaks.filter((p) => { const d = days.indexOf(p[1]); return d >= a && d <= b && locOk(p[3]); });
+    const flows = DATA.flows.filter((r) => r[0] >= a && r[0] <= b && regOk(r[1]));
+    const bijgeschreven = sumIdx(flows, 2), uitbetaald = sumIdx(flows, 3), aantalUit = sumIdx(flows, 5);
     // Wallet: cumulative net of all transactions, per week; filtered by user region.
     const daily = new Array(days.length).fill(0);
     DATA.wallet.forEach(([d, ri, v]) => { if (regOk(ri)) daily[d] += v; });
@@ -320,13 +321,13 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; max-width: 90ch
       <div class="kpis">
         ${tile({ label: 'Openstaand wallet-saldo', value: eur(saldoEnd), meta: `Stand op ${new Date(days[b]).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })} · ${saldoEnd >= saldoPrev ? '+' : '−'}${eur(Math.abs(saldoEnd - saldoPrev))} in deze periode${state.loc !== '' || state.type ? ' · landelijk per regio, niet per locatie' : ''}` })}
         ${tile({ label: 'Kloppend saldo', value: pct(kloppend, 2), status: kloppend == null ? null : kloppend >= 0.995 ? { kind: 'good', text: 'Boven norm 99,5%' } : { kind: 'bad', text: 'Onder norm 99,5%' }, meta: `${eur(appAmount - credited, 2)} niet bijgeschreven van ${eur(appAmount)}` })}
-        ${tile({ label: 'Verdachte piekmeldingen', value: nf().format(peaks.length), status: peaks.length === 0 ? { kind: 'good', text: 'Geen meldingen' } : { kind: 'bad', text: 'Norm: 0 open meldingen' }, meta: 'Meer dan 200 verpakkingen per uur op één account' })}
+        ${tile({ label: 'Uitbetaald naar rekeningen', value: eur(uitbetaald), meta: `${nf().format(aantalUit)} uitbetalingen · ${pct(bijgeschreven ? uitbetaald / bijgeschreven : null, 0)} van het bijgeschreven statiegeld${state.loc !== '' || state.type ? ' · per regio, niet per locatie' : ''}` })}
         ${tile({ label: 'Aandeel digitale bonnen', value: pct(n ? nApp / n : null, 1), status: share(firstM) != null && share(lastM) != null ? (share(lastM) > share(firstM) ? { kind: 'good', text: 'Stijgend' } : { kind: 'bad', text: 'Niet stijgend' }) : null, meta: `${pct(share(firstM), 0)} in ${mLabel(months[Math.min(state.from, state.to)])} → ${pct(share(lastM), 0)} in ${mLabel(months[Math.max(state.from, state.to)])}` })}
       </div>
       <div class="grid">
         ${card('c-wallet', 'Openstaand wallet-saldo per week', 'Geld dat gebruikers in de app hebben staan. Statiegeld Nederland moet dit altijd kunnen uitbetalen (US-4.7).', 'span-6')}
         ${card('c-kloppend', 'Kloppend saldo per dag', 'Deel van het statiegeld via de app dat echt op de wallet is bijgeschreven. Norm: 99,5% (US-4.6).', 'span-6')}
-        <section class="card span-5" aria-labelledby="t-peaks"><h2 id="t-peaks">Verdachte piekmeldingen</h2><p class="why">Accounts met meer dan 200 verpakkingen binnen één uur: mogelijke fraude (US-4.1).</p><div class="scroll" id="peaks" style="max-height:330px;overflow-y:auto"></div></section>
+        ${card('c-flows', 'Geldstromen per maand', 'Wat er op wallets wordt bijgeschreven, en hoeveel gebruikers uitbetalen of doneren.', 'span-5', `<p class="legend"><span><i style="background:${t.brand}"></i>Bijgeschreven</span><span><i style="background:${t.pet}"></i>Uitbetaald</span><span><i style="background:${t.blik}"></i>Gedoneerd</span></p>`)}
         ${card('c-digitaal', state.regio === '' ? 'Aandeel digitale bonnen per regio' : 'Aandeel digitale bonnen per locatie in ' + DATA.regios[+state.regio], 'Inleveringen via de app in plaats van een papieren bon. Klik op een staaf om in te zoomen (US-4.5).', 'span-7')}
       </div>`;
 
@@ -364,11 +365,18 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; max-width: 90ch
     });
     setTable('c-kloppend', [{ label: 'Datum' }, { label: 'Kloppend saldo', num: true }], kd.map((v, i) => [new Date(days[a + i]).toLocaleDateString('nl-NL'), v == null ? '–' : nf(2).format(v) + '%']).filter((r, i) => kd[i] != null && kd[i] < 99.9));
 
-    // Peaks table
-    $('#peaks').innerHTML = tableHTML(
-      [{ label: 'Account' }, { label: 'Datum en uur' }, { label: 'Locatie' }, { label: 'Verpakkingen', num: true }],
-      peaks.map((p) => [`#${p[0]}`, `${new Date(p[1]).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })} · ${String(p[2]).padStart(2, '0')}:00`, esc(locs[p[3]].naam), nf().format(p[4])]),
-    );
+    // Geldstromen per maand
+    const fm = months.slice(Math.min(state.from, state.to), Math.max(state.from, state.to) + 1);
+    const fv = fm.map((m) => { const rows = flows.filter((r) => monthOf[r[0]] === m); return [sumIdx(rows, 2), sumIdx(rows, 3), sumIdx(rows, 4)].map(Math.round); });
+    const bar = (name, color, i) => ({ name, type: 'bar', data: fv.map((v) => v[i]), barMaxWidth: 16, barGap: '12%', itemStyle: { color, borderRadius: [4, 4, 0, 0] } });
+    mount('c-flows', {
+      ...baseOption(t),
+      tooltip: { ...baseOption(t).tooltip, trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: t.line, opacity: 0.4 } }, valueFormatter: (v) => eur(v) },
+      xAxis: axisCat(t, fm.map(mLabel)),
+      yAxis: axisVal(t, (v) => '€ ' + nf().format(v / 1000) + 'K'),
+      series: [bar('Bijgeschreven', t.brand, 0), bar('Uitbetaald', t.pet, 1), bar('Gedoneerd', t.blik, 2)],
+    });
+    setTable('c-flows', [{ label: 'Maand' }, { label: 'Bijgeschreven', num: true }, { label: 'Uitbetaald', num: true }, { label: 'Gedoneerd', num: true }], fm.map((m, i) => [mLong(m), eur(fv[i][0]), eur(fv[i][1]), eur(fv[i][2])]));
 
     // Digital share per region or location (drill-down)
     const byRegion = state.regio === '';
@@ -481,12 +489,18 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; max-width: 90ch
   function logistiek() {
     const t = theme();
     const [a, b] = dayRange();
-    const tr = DATA.transport.filter((r) => r[0] >= a && r[0] <= b && locOk(r[1]));
     const inl = inleveringen();
-    const verp = sumIdx(inl, 4) + sumIdx(inl, 5) + sumIdx(inl, 6);
-    const blik = sumIdx(inl, 6);
-    const bel = tr.length ? sumIdx(tr, 5) / tr.length / 100 : null;
-    const kosten = sumIdx(tr, 6), co2 = sumIdx(tr, 7), km = sumIdx(tr, 4), kg = sumIdx(tr, 2) + sumIdx(tr, 3);
+    const verpOf = (rows) => sumIdx(rows, 4) + sumIdx(rows, 5) + sumIdx(rows, 6);
+    const verp = verpOf(inl);
+    const beurten = sumIdx(inl, 3);
+    const geweigerd = sumIdx(inl, 7);
+    const statiegeld = sumIdx(inl, 8);
+    // Vergelijking met de vorige periode van dezelfde lengte (in maanden)
+    const span = Math.abs(state.to - state.from) + 1;
+    const lo = Math.min(state.from, state.to);
+    const prevMonths = months.slice(Math.max(0, lo - span), lo);
+    const prevVerp = prevMonths.length ? verpOf(DATA.inl.filter((r) => prevMonths.includes(monthOf[r[0]]) && locOk(r[1]))) : null;
+    const delta = prevVerp ? (verp - prevVerp) / prevVerp : null;
     const mlist = months.slice(Math.min(state.from, state.to), Math.max(state.from, state.to) + 1);
     const recyc = DATA.extern.filter((e) => e[1] === 'blik' && mlist.includes(e[0]) && e[3] != null);
     const recAvg = recyc.length ? recyc.reduce((x, e) => x + e[3], 0) / recyc.length / 100 : null;
@@ -494,32 +508,33 @@ footer { margin-top: 28px; color: var(--muted); font-size: 13px; max-width: 90ch
 
     $('#page').innerHTML = `
       <div class="kpis">
-        ${tile({ label: 'Beladingsgraad', value: pct(bel, 0), status: bel == null ? null : bel >= 0.7 ? { kind: 'good', text: 'Boven norm 70%' } : { kind: 'bad', text: 'Onder norm 70%' }, meta: `Gemiddeld over ${nf().format(tr.length)} ritten (Log 3.6)` })}
-        ${tile({ label: 'Transportkosten per 1.000 verpakkingen', value: verp ? eur(kosten / verp * 1000, 2) : '–', meta: `${eur(kosten)} voor ${nf().format(verp)} verpakkingen (Log 3.5)` })}
-        ${tile({ label: 'CO₂ per 1.000 blikjes', value: blik ? nf(1).format(co2 / blik * 1000) + ' kg' : '–', meta: `${nf().format(co2)} kg CO₂ in totaal (Log 3.9)` })}
-        ${tile({ label: 'Kilometers per ton', value: kg ? nf(1).format(km / (kg / 1000)) : '–', meta: `${nf().format(km)} km voor ${nf(1).format(kg / 1000)} ton (Log 3.10)` })}
+        ${tile({ label: 'Ingeleverde verpakkingen', value: nf().format(verp), status: delta == null ? null : delta >= 0 ? { kind: 'good', text: '+' + pct(delta, 0) + ' t.o.v. vorige periode' } : { kind: 'bad', text: '−' + pct(-delta, 0) + ' t.o.v. vorige periode' }, meta: delta == null ? 'Geen vorige periode om mee te vergelijken' : 'Vorige periode: ' + nf().format(prevVerp) })}
+        ${tile({ label: 'Uitgekeerd statiegeld', value: eur(statiegeld), meta: `Gemiddeld ${verp ? eur(statiegeld / verp, 3) : '–'} per verpakking` })}
+        ${tile({ label: 'Weigerpercentage', value: pct(verp + geweigerd ? geweigerd / (verp + geweigerd) : null, 2), meta: `${nf().format(geweigerd)} verpakkingen geweigerd door de automaat` })}
+        ${tile({ label: 'Verpakkingen per inleverbeurt', value: beurten ? nf(1).format(verp / beurten) : '–', meta: `${nf().format(beurten)} inleverbeurten in de periode` })}
         ${tile({ label: 'Recycling aluminium', value: pct(recAvg, 1), meta: 'Externe bron (Verpact), landelijk (Log 3.8)' })}
       </div>
       <div class="grid">
-        ${card('c-bel', 'Beladingsgraad per week', 'Hoe vol de vrachtwagens zijn bij het ophalen. Norm: 70% (Log 3.6, 3.2).', 'span-6')}
+        ${card('c-week', 'Ingeleverde verpakkingen per week', 'PET-flessen en blikjes apart, zodat je ziet welk materiaal groeit (Log 3.2).', 'span-6', `<p class="legend"><span><i class="line" style="background:${t.pet}"></i>PET-flessen</span><span><i class="line" style="background:${t.blik}"></i>Blikjes</span></p>`)}
         ${card('c-retour', 'Retourpercentage per maand', 'Ingeleverde verpakkingen gedeeld door verkochte verpakkingen. Wettelijke norm: 90% (Log 3.7).' + (national ? '' : ' <strong>Altijd landelijk</strong>: verkoopcijfers zijn er niet per regio.'), 'span-6', `<p class="legend"><span><i style="background:${t.pet}"></i>PET-flessen</span><span><i style="background:${t.blik}"></i>Blikjes</span><span><i class="line" style="background:${t.ink2}"></i>Norm 90%</span></p>`)}
         <section class="card span-7" aria-labelledby="t-map"><h2 id="t-map">Inleverpunten op de kaart</h2><p class="why">Grootte van de cirkel = aantal verpakkingen in de periode. Klik op een punt om op die locatie te filteren (Log 3.2).</p><div class="map" id="map" role="img" aria-label="Kaart met inleverpunten"></div><details><summary>Toon als tabel</summary><div class="scroll" id="map-table"></div></details></section>
-        ${card('c-uur', 'Drukte per uur van de dag', 'Verpakkingen per uur, over de hele periode. Helpt bij het plannen van ophaalrondes.', 'span-5')}
+        ${card('c-uur', 'Drukte per uur van de dag', 'Verpakkingen per uur over juni t/m november. Laat zien wanneer automaten het drukst zijn.', 'span-5')}
       </div>`;
 
-    // Beladingsgraad per week
+    // Verpakkingen per week, PET en blik
     const byW = new Map();
-    tr.forEach((r) => { const w = weekOf(r[0]); const g = byW.get(w) || [0, 0]; g[0] += r[5]; g[1] += 1; byW.set(w, g); });
-    const weeks = [...byW.keys()].sort((x, y) => x - y);
-    const wv = weeks.map((w) => +(byW.get(w)[0] / byW.get(w)[1]).toFixed(1));
-    mount('c-bel', {
+    inl.forEach((r) => { const w = weekOf(r[0]); const g = byW.get(w) || [0, 0]; g[0] += r[4] + r[5]; g[1] += r[6]; byW.set(w, g); });
+    // Alleen volledige weken, anders lijkt de laatste (halve) week een daling.
+    const weeks = [...byW.keys()].filter((w) => w * 7 >= a && w * 7 + 6 <= b).sort((x, y) => x - y);
+    const line = (name, color, data) => ({ name, type: 'line', data, showSymbol: false, symbolSize: 8, lineStyle: { width: 2, color }, itemStyle: { color, borderColor: t.surface, borderWidth: 2 }, endLabel: { show: true, color: t.ink, formatter: (p) => nf().format(p.value / 1000) + 'K' } });
+    mount('c-week', {
       ...baseOption(t),
-      tooltip: { ...baseOption(t).tooltip, trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: t.muted } }, valueFormatter: (v) => nf(1).format(v) + '%' },
+      tooltip: { ...baseOption(t).tooltip, trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: t.muted } }, valueFormatter: (v) => nf().format(v) },
       xAxis: axisCat(t, weeks.map(weekLabel), { boundaryGap: false }),
-      yAxis: axisVal(t, (v) => v + '%', { min: 0, max: 100 }),
-      series: [{ name: 'Beladingsgraad', type: 'line', data: wv, showSymbol: false, symbolSize: 8, lineStyle: { width: 2, color: t.brand }, itemStyle: { color: t.brand }, markLine: normLine(t, 70, 'Norm 70%') }],
+      yAxis: axisVal(t, (v) => nf().format(v / 1000) + 'K', { min: 0 }),
+      series: [line('PET-flessen', t.pet, weeks.map((w) => byW.get(w)[0])), line('Blikjes', t.blik, weeks.map((w) => byW.get(w)[1]))],
     });
-    setTable('c-bel', [{ label: 'Week vanaf' }, { label: 'Beladingsgraad', num: true }], weeks.map((w, i) => [weekLabel(w), nf(1).format(wv[i]) + '%']));
+    setTable('c-week', [{ label: 'Week vanaf' }, { label: 'PET-flessen', num: true }, { label: 'Blikjes', num: true }], weeks.map((w) => [weekLabel(w), nf().format(byW.get(w)[0]), nf().format(byW.get(w)[1])]));
 
     // Retour % per month (national)
     const nat = DATA.inl.filter((r) => mlist.includes(monthOf[r[0]]));

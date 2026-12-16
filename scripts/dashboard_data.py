@@ -51,6 +51,7 @@ for r in rows('inlevering'):
 # Transacties
 cred = defaultdict(float)        # (dag, loc) -> bijgeschreven inlevering
 wallet = defaultdict(float)      # (dag, regio gebruiker) -> netto
+flows = defaultdict(lambda: [0.0, 0.0, 0.0, 0])  # (dag, regio) -> bijgeschreven, uitbetaald, gedoneerd, aantal uitbetalingen
 don = defaultdict(lambda: [0.0, 0])   # (dag, doel, regio) -> bedrag, aantal
 claim = defaultdict(int)         # (dag, beloning, regio) -> aantal
 gd = rows('goed_doel'); gd_idx = {r['goed_doel_id']: i for i, r in enumerate(gd)}
@@ -63,6 +64,10 @@ for r in rows('transactie'):
     amt = float(r['bedrag'])
     wallet[(d, ri)] += amt
     t = r['type']
+    f = flows[(d, ri)]
+    if t == 'inlevering': f[0] += amt
+    elif t == 'uitbetaling': f[1] += -amt; f[3] += 1
+    elif t == 'donatie': f[2] += -amt
     if t == 'inlevering' and r['inlevering_id'] in inl_loc:
         cred[(d, inl_loc[r['inlevering_id']])] += amt
     elif t == 'donatie':
@@ -78,8 +83,6 @@ sp = [[user_reg.get(r['gebruiker_id'], -1), r['soort'], gd_idx.get(r['goed_doel_
        bel_idx.get(r['beloning_id'], -1), num(r['doelbedrag']), num(r['gespaard']), r['status'],
        r['gebruiker_id']] for r in rows('spaardoel')]
 
-tr = [[day_idx[r['datum']], loc_idx[r['locatie_id']], num(r['kg_pet']), num(r['kg_blik']), num(r['km']),
-       num(r['beladingsgraad']), num(r['kosten']), num(r['co2_kg'])] for r in rows('transport') if r['datum'] in day_idx]
 
 r2 = lambda x: round(x, 2)
 out = {
@@ -90,11 +93,10 @@ out = {
     'inl': [[d, l, app] + v[:5] + [r2(v[5])] for (d, l, app), v in sorted(inl.items())],
     'cred': [[d, l, r2(v)] for (d, l), v in sorted(cred.items())],
     'wallet': [[d, ri, r2(v)] for (d, ri), v in sorted(wallet.items())],
+    'flows': [[d, ri, r2(v[0]), r2(v[1]), r2(v[2]), v[3]] for (d, ri), v in sorted(flows.items())],
     'don': [[d, g, ri, r2(v[0]), v[1]] for (d, g, ri), v in sorted(don.items())],
     'claim': [[d, b, ri, n] for (d, b, ri), n in sorted(claim.items())],
-    'peaks': peaks,
     'spaardoel': sp,
-    'transport': tr,
     'hours': [hours[i] for i in range(len(loc))],
     'extern': [[r['maand'][:7], r['materiaal'], int(r['verkocht_aantal']), num(r['recycling_pct']) or None] for r in rows('extern_verpact')],
     'goededoelen': [[r['naam'], r['regio'], num(r['doelbedrag'])] for r in gd],
