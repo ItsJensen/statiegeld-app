@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statiegeld dashboard</title>
+<meta name="description" content="Dashboard voor Statiegeld Nederland: finance, goede doelen en logistiek. Gesimuleerde data, groep 4.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f6f5;
+  --surface: #ffffff;
+  --fill: #eef2f0;
+  --line: #e2e7e4;
+  --ink: #111820;
+  --ink-2: #4a5560;
+  --muted: #5f6a73;
+  --brand: #2e9e6a;
+  --brand-ink: #1c7a52;
+  --pet: #2a78d6;
+  --blik: #eb6834;
+  --good: #1f7a3f;
+  --good-bg: #e3f3e8;
+  --bad: #b3261e;
+  --bad-bg: #fbe9e7;
+  --warn: #8a5a00;
+  --warn-bg: #fdf1d8;
+  --radius: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121514; --surface: #1a1d1c; --fill: #232826; --line: #2c3230;
+    --ink: #f0f2f1; --ink-2: #c4cbc8; --muted: #9aa49f;
+    --brand: #36ad77; --brand-ink: #6fd3a3; --pet: #3987e5; --blik: #d95926;
+    --good: #7fd49c; --good-bg: #1d3325; --bad: #ff9c8f; --bad-bg: #3a1f1c; --warn: #f2c06b; --warn-bg: #3a2e15;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121514; --surface: #1a1d1c; --fill: #232826; --line: #2c3230;
+  --ink: #f0f2f1; --ink-2: #c4cbc8; --muted: #9aa49f;
+  --brand: #36ad77; --brand-ink: #6fd3a3; --pet: #3987e5; --blik: #d95926;
+  --good: #7fd49c; --good-bg: #1d3325; --bad: #ff9c8f; --bad-bg: #3a1f1c; --warn: #f2c06b; --warn-bg: #3a2e15;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1320px; margin: 0 auto; padding: 20px 16px 48px; }
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
+h1 { font-size: 26px; line-height: 1.15; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 4px 0 0; max-width: 70ch; }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-size: 13px; font-weight: 600; }
+a { color: var(--brand-ink); }
+
+nav.tabs { display: flex; gap: 4px; padding: 4px; background: var(--fill); border-radius: 14px; width: fit-content; max-width: 100%; overflow-x: auto; }
+nav.tabs button { all: unset; cursor: pointer; padding: 10px 16px; border-radius: 10px; font-weight: 600; color: var(--muted); white-space: nowrap; min-height: 24px; }
+nav.tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
+nav.tabs button:focus-visible, .filters select:focus-visible, .chip:focus-visible, details summary:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 16px 0 20px; }
+.filters label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.filters select { appearance: none; min-width: 150px; height: 40px; padding: 0 34px 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235f6a73' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center; color: var(--ink); font: inherit; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 40px; }
+.chip { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; background: var(--ink); color: var(--surface); font-size: 13px; font-weight: 600; }
+.reset { all: unset; cursor: pointer; color: var(--brand-ink); font-weight: 600; font-size: 14px; padding: 8px 4px; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-bottom: 12px; }
+.tile { background: var(--surface); border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; min-height: 132px; }
+.tile .label { color: var(--ink-2); font-size: 14px; font-weight: 600; }
+.tile .value { font-size: 30px; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.tile .meta { color: var(--muted); font-size: 13px; }
+.status { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.status.good { background: var(--good-bg); color: var(--good); }
+.status.bad { background: var(--bad-bg); color: var(--bad); }
+.status.neutral { background: var(--fill); color: var(--ink-2); }
+.meter { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--brand) 22%, var(--surface)); overflow: hidden; margin-top: 4px; }
+.meter > span { display: block; height: 100%; background: var(--brand); border-radius: 999px; }
+
+.grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
+.card { background: var(--surface); border-radius: var(--radius); padding: 16px 18px 12px; min-width: 0; }
+.card h2 { font-size: 16px; margin: 0; letter-spacing: 0; }
+.card .why { color: var(--muted); font-size: 13px; margin: 2px 0 8px; }
+.span-6 { grid-column: span 6; } .span-4 { grid-column: span 4; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; } .span-5 { grid-column: span 5; } .span-7 { grid-column: span 7; }
+@media (max-width: 560px) { .kpis { grid-template-columns: 1fr 1fr; } .tile { min-height: 0; padding: 14px; } .tile .value { font-size: 24px; } .filters select { min-width: 140px; } }
+@media (max-width: 900px) { .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: span 12; } }
+.chart { width: 100%; height: 280px; }
+.map { width: 100%; height: 340px; border-radius: 12px; overflow: hidden; z-index: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink-2); margin: 0 0 4px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.legend i.line { height: 2px; border-radius: 0; vertical-align: 3px; width: 16px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--ink-2); font-weight: 600; font-size: 13px; }
+td.num, th.num { text-align: right; }
+.scroll { overflow-x: auto; }
+details { margin-top: 6px; }
+details summary { cursor: pointer; color: var(--brand-ink); font-size: 13px; font-weight: 600; padding: 6px 0; width: fit-content; }
+.empty { color: var(--muted); padding: 24px 0; text-align: center; }
+.note { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+footer { margin-top: 28px; color: var(--muted); font-size: 13px; max-width: 90ch; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.leaflet-container { background: var(--fill); font: inherit; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Statiegeld Nederland · dashboard</h1>
+      <p class="sub">Inzicht in wallet-saldo, goede doelen en logistiek van de statiegeld-app. Juni t/m november 2026.</p>
+    </div>
+    <span style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><a href="../">Naar de app</a><span class="badge" title="De cijfers zijn verzonnen voor het schoolproject (taak 7.2)">Gesimuleerde data · groep 4</span></span>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Pagina's van het dashboard">
+    <button role="tab" id="tab-finance" aria-controls="page" aria-selected="true" data-page="finance">Finance</button>
+    <button role="tab" id="tab-doelen" aria-controls="page" aria-selected="false" data-page="doelen">Goede doelen en partners</button>
+    <button role="tab" id="tab-logistiek" aria-controls="page" aria-selected="false" data-page="logistiek">Logistiek en duurzaamheid</button>
+  </nav>
+
+  <div class="filters" role="group" aria-label="Filters">
+    <label>Van <select id="f-from"></select></label>
+    <label>Tot en met <select id="f-to"></select></label>
+    <label>Regio <select id="f-regio"><option value="">Alle regio's</option></select></label>
+    <label>Type locatie <select id="f-type"><option value="">Alle typen</option><option value="supermarkt">Supermarkt</option><option value="retourshop">Retourshop</option><option value="evenement">Evenement (mobiel punt)</option></select></label>
+    <label id="lbl-doel" hidden>Goed doel <select id="f-doel"><option value="">Alle goede doelen</option></select></label>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <main id="page" role="tabpanel" aria-labelledby="tab-finance"></main>
+
+  <footer>
+    <p><strong>Over deze cijfers.</strong> Alle data is gesimuleerd voor het schoolproject (taak 7.2): 40 inleverpunten in 5 regio's, 1.500 appgebruikers en ruim 140.000 inleveringen. De rekenregels zijn dezelfde als de KPI-maatregelen voor Power BI. Klik op een staaf om op die regio of locatie te filteren; elke grafiek heeft ook een tabelweergave.</p>
+    <p>Indeling: kerncijfers linksboven en details onderaan (Nielsen, 2006); één scherm per gebruikersgroep en kleur alleen voor afwijkingen van de norm (Few, 2013; Knaflic, 2015).</p>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(async function () {
+  'use strict';
+  const DATA = await fetch('data.json').then((r) => r.json());
+  const L_ = window.L;
+  const $ = (s) => document.querySelector(s);
+  const nf = (d = 0) => new Intl.NumberFormat('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const eur = (v, d = 0) => '€ ' + nf(d).format(v);
+  const pct = (v, d = 1) => (v == null || !isFinite(v) ? '–' : nf(d).format(v * 100) + '%');
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+  const LONG = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+
+  const days = DATA.days;
+  const monthOf = days.map((d) => d.slice(0, 7));
+  const months = [...new Set(monthOf)];
+  const mLabel = (m) => MONTHS[+m.slice(5, 7) - 1];
+  const mLong = (m) => LONG[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
+  const weekOf = (i) => Math.floor(i / 7);
+  const weekLabel = (w) => { const d = new Date(days[Math.min(w * 7, days.length - 1)]); return d.getDate() + ' ' + MONTHS[d.getMonth()]; };
+  const locs = DATA.locaties.map(([naam, regio, type, lat, lng], i) => ({ i, naam, regio, type, lat, lng }));
+
+  // ---------- Filter state (also in the URL hash so a view can be shared) ----------
+  const state = { page: 'finance', from: 0, to: months.length - 1, regio: '', type: '', loc: '', doel: '' };
+  try {
+    const h = new URLSearchParams(location.hash.slice(1));
+    for (const k of Object.keys(state)) if (h.has(k)) state[k] = ['from', 'to'].includes(k) ? +h.get(k) : h.get(k);
+  } catch (e) { /* ignore */ }
+
+  const fFrom = $('#f-from'), fTo = $('#f-to'), fReg = $('#f-regio'), fType = $('#f-type'), fDoel = $('#f-doel');
+  months.forEach((m, i) => { fFrom.add(new Option(mLong(m), i)); fTo.add(new Option(mLong(m), i)); });
+  DATA.regios.forEach((r, i) => fReg.add(new Option(r, i)));
+  DATA.goededoelen.forEach(([n], i) => fDoel.add(new Option(n, i)));
+
+  function dayRange() {
+    const a = monthOf.indexOf(months[Math.min(state.from, state.to)]);
+    const bm = months[Math.max(state.from, state.to)];
+    const b = monthOf.lastIndexOf(bm);
+    return [a, b];
+  }
+  const locOk = (li) => {
+    const l = locs[li];
+    if (state.loc !== '' && +state.loc !== li) return false;
+    if (state.regio !== '' && l.regio !== +state.regio) return false;
+    if (state.type && l.type !== state.type) return false;
+    return true;
+  };
+  const regOk = (ri) => state.regio === '' || ri === +state.regio;
+
+  function sync() {
+    fFrom.value = state.from; fTo.value = state.to; fReg.value = state.regio; fType.value = state.type; fDoel.value = state.doel;
+    $('#lbl-doel').hidden = state.page !== 'doelen';
+    document.querySelectorAll('nav.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.page === state.page)));
+    $('#page').setAttribute('aria-labelledby', 'tab-' + state.page);
+    const chips = $('#chips');
+    chips.innerHTML = '';
+    if (state.loc !== '') {
+      const c = document.createElement('button');
+      c.className = 'chip'; c.type = 'button';
+      c.innerHTML = 'Locatie: ' + esc(locs[+state.loc].naam) + ' <span aria-hidden="true">×</span>';
+      c.setAttribute('aria-label', 'Filter op locatie ' + locs[+state.loc].naam + ' verwijderen');
+      c.onclick = () => set({ loc: '' });
+      chips.append(c);
+    }
+    const dirty = state.from !== 0 || state.to !== months.length - 1 || state.regio !== '' || state.type || state.loc !== '' || state.doel !== '';
+    if (dirty) {
+      const r = document.createElement('button');
+      r.className = 'reset'; r.type = 'button'; r.textContent = 'Alle filters wissen';
+      r.onclick = () => set({ from: 0, to: months.length - 1, regio: '', type: '', loc: '', doel: '' });
+      chips.append(r);
+    }
+    history.replaceState(null, '', '#' + new URLSearchParams(Object.entries(state).filter(([k, v]) => v !== '' && !(k === 'from' && v === 0) && !(k === 'to' && v === months.length - 1) && !(k === 'page' && v === 'finance'))).toString());
+  }
+  function set(patch) { Object.assign(state, patch); render(); }
+  fFrom.onchange = () => set({ from: +fFrom.value });
+  fTo.onchange = () => set({ to: +fTo.value });
+  fReg.onchange = () => set({ regio: fReg.value, loc: '' });
+  fType.onchange = () => set({ type: fType.value, loc: '' });
+  fDoel.onchange = () => set({ doel: fDoel.value });
+  document.querySelectorAll('nav.tabs button').forEach((b) => (b.onclick = () => set({ page: b.dataset.page })));
+  $('nav.tabs').addEventListener('keydown', (e) => {
+    const order = ['finance', 'doelen', 'logistiek'];
+    let i = order.indexOf(state.page);
+    if (e.key === 'ArrowRight') i = (i + 1) % 3; else if (e.key === 'ArrowLeft') i = (i + 2) % 3; else return;
+    e.preventDefault(); set({ page: order[i] }); document.getElementById('tab-' + order[i]).focus();
+  });
+
+  // ---------- Shared building blocks ----------
+  const charts = [];
+  let map = null;
+  function disposeAll() { charts.splice(0).forEach((c) => c.dispose()); if (map) { map.remove(); map = null; } }
+  window.addEventListener('resize', () => charts.forEach((c) => c.resize()));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
+
+  function tile({ label, value, meta = '', status = null, meter = null }) {
+    const s = status ? `<span class="status ${status.kind}"><span aria-hidden="true">${status.kind === 'good' ? '✓' : status.kind === 'bad' ? '!' : '•'}</span>${esc(status.text)}</span>` : '';
+    const m = meter != null ? `<div class="meter" role="img" aria-label="${pct(meter, 0)} van het streefbedrag"><span style="width:${Math.max(0, Math.min(100, meter * 100))}%"></span></div>` : '';
+    return `<div class="tile"><span class="label">${esc(label)}</span><span class="value">${value}</span>${m}${s}<span class="meta">${meta}</span></div>`;
+  }
+  function card(id, title, why, span, extra = '') {
+    return `<section class="card ${span}" aria-labelledby="${id}-t"><h2 id="${id}-t">${esc(title)}</h2><p class="why">${why}</p>${extra}<div class="chart" id="${id}" role="img" aria-label="${esc(title)}"></div><details><summary>Toon als tabel</summary><div class="scroll" id="${id}-table"></div></details></section>`;
+  }
+  function tableHTML(cols, rows) {
+    if (!rows.length) return '<p class="empty">Geen gegevens voor deze filters.</p>';
+    return `<table><thead><tr>${cols.map((c) => `<th${c.num ? ' class="num"' : ''}>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, i) => `<td${cols[i].num ? ' class="num"' : ''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }
+  function setTable(id, cols, rows) { const el = document.getElementById(id + '-table'); if (el) el.innerHTML = tableHTML(cols, rows); }
+
+  function theme() {
+    return {
+      ink: css('--ink'), ink2: css('--ink-2'), muted: css('--muted'), line: css('--line'), surface: css('--surface'),
+      brand: css('--brand'), pet: css('--pet'), blik: css('--blik'), bad: css('--bad'),
+    };
+  }
+  function baseOption(t) {
+    return {
+      animation: false,
+      textStyle: { fontFamily: getComputedStyle(document.body).fontFamily, color: t.ink2 },
+      grid: { left: 8, right: 76, top: 16, bottom: 8, containLabel: true },
+      tooltip: {
+        backgroundColor: t.surface, borderColor: t.line, borderWidth: 1, padding: [8, 12],
+        textStyle: { color: t.ink, fontSize: 13 }, extraCssText: 'border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12);',
+      },
+    };
+  }
+  const axisCat = (t, data, extra = {}) => ({ type: 'category', data, axisLine: { lineStyle: { color: t.line } }, axisTick: { show: false }, axisLabel: { color: t.muted, fontSize: 12 }, ...extra });
+  const axisVal = (t, fmt, extra = {}) => ({ type: 'value', splitLine: { lineStyle: { color: t.line, width: 1, type: 'solid' } }, axisLabel: { color: t.muted, fontSize: 12, formatter: fmt }, ...extra });
+  function mount(id, option) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const c = echarts.init(el, null, { renderer: 'svg' });
+    c.setOption(option);
+    charts.push(c);
+    return c;
+  }
+  const normLine = (t, value, label) => ({
+    silent: true, symbol: 'none', lineStyle: { color: t.ink2, type: 'solid', width: 1 },
+    label: { formatter: label, color: t.ink2, fontSize: 12, position: 'end' }, data: [{ yAxis: value }],
+  });
+
+  // ---------- Aggregations ----------
+  function inleveringen() {
+    const [a, b] = dayRange();
+    return DATA.inl.filter((r) => r[0] >= a && r[0] <= b && locOk(r[1]));
+  }
+  const sumIdx = (rows, i) => rows.reduce((s, r) => s + r[i], 0);
+
+  // ---------- Page: Finance ----------
+  function finance() {
+    const t = theme();
+    const [a, b] = dayRange();
+    const inl = inleveringen();
+    const n = sumIdx(inl, 3);
+    const nApp = sumIdx(inl.filter((r) => r[2] === 1), 3);
+    const appAmount = sumIdx(inl.filter((r) => r[2] === 1), 8);
+    const cred = DATA.cred.filter((r) => r[0] >= a && r[0] <= b && locOk(r[1]));
+    const credited = sumIdx(cred, 2);
+    const kloppend = appAmount ? credited / appAmount : null;
+    const peaks = DATA.peaks.filter((p) => { const d = days.indexOf(p[1]); return d >= a && d <= b && locOk(p[3]); });
+    // Wallet: cumulative net of all transactions, per week; filtered by user region.
+    const daily = new Array(days.length).fill(0);
+    DATA.wallet.forEach(([d, ri, v]) => { if (regOk(ri)) daily[d] += v; });
+    const cum = []; daily.reduce((s, v, i) => (cum[i] = s + v), 0);
+    const saldoEnd = cum[b];
+    const saldoPrev = a > 0 ? cum[a - 1] : 0;
+    // Digital share first vs last month in range
+    const share = (rows) => { const all = sumIdx(rows, 3); return all ? sumIdx(rows.filter((r) => r[2] === 1), 3) / all : null; };
+    const firstM = inl.filter((r) => monthOf[r[0]] === months[Math.min(state.from, state.to)]);
+    const lastM = inl.filter((r) => monthOf[r[0]] === months[Math.max(state.from, state.to)]);
+
+    $('#page').innerHTML = `
+      <div class="kpis">
+        ${tile({ label: 'Openstaand wallet-saldo', value: eur(saldoEnd), meta: `Stand op ${new Date(days[b]).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })} · ${saldoEnd >= saldoPrev ? '+' : '−'}${eur(Math.abs(saldoEnd - saldoPrev))} in deze periode${state.loc !== '' || state.type ? ' · landelijk per regio, niet per locatie' : ''}` })}
+        ${tile({ label: 'Kloppend saldo', value: pct(kloppend, 2), status: kloppend == null ? null : kloppend >= 0.995 ? { kind: 'good', text: 'Boven norm 99,5%' } : { kind: 'bad', text: 'Onder norm 99,5%' }, meta: `${eur(appAmount - credited, 2)} niet bijgeschreven van ${eur(appAmount)}` })}
+        ${tile({ label: 'Verdachte piekmeldingen', value: nf().format(peaks.length), status: peaks.length === 0 ? { kind: 'good', text: 'Geen meldingen' } : { kind: 'bad', text: 'Norm: 0 open meldingen' }, meta: 'Meer dan 200 verpakkingen per uur op één account' })}
+        ${tile({ label: 'Aandeel digitale bonnen', value: pct(n ? nApp / n : null, 1), status: share(firstM) != null && share(lastM) != null ? (share(lastM) > share(firstM) ? { kind: 'good', text: 'Stijgend' } : { kind: 'bad', text: 'Niet stijgend' }) : null, meta: `${pct(share(firstM), 0)} in ${mLabel(months[Math.min(state.from, state.to)])} → ${pct(share(lastM), 0)} in ${mLabel(months[Math.max(state.from, state.to)])}` })}
+      </div>
+      <div class="grid">
+        ${card('c-wallet', 'Openstaand wallet-saldo per week', 'Geld dat gebruikers in de app hebben staan. Statiegeld Nederland moet dit altijd kunnen uitbetalen (US-4.7).', 'span-6')}
+        ${card('c-kloppend', 'Kloppend saldo per dag', 'Deel van het statiegeld via de app dat echt op de wallet is bijgeschreven. Norm: 99,5% (US-4.6).', 'span-6')}
+        <section class="card span-5" aria-labelledby="t-peaks"><h2 id="t-peaks">Verdachte piekmeldingen</h2><p class="why">Accounts met meer dan 200 verpakkingen binnen één uur: mogelijke fraude (US-4.1).</p><div class="scroll" id="peaks" style="max-height:330px;overflow-y:auto"></div></section>
+        ${card('c-digitaal', state.regio === '' ? 'Aandeel digitale bonnen per regio' : 'Aandeel digitale bonnen per locatie in ' + DATA.regios[+state.regio], 'Inleveringen via de app in plaats van een papieren bon. Klik op een staaf om in te zoomen (US-4.5).', 'span-7')}
+      </div>`;
+
+    // Wallet per week
+    const lastWeek = weekOf(b), firstWeek = weekOf(a);
+    const weeks = []; for (let w = firstWeek; w <= lastWeek; w++) weeks.push(w);
+    const wVals = weeks.map((w) => Math.round(cum[Math.min(w * 7 + 6, b)]));
+    mount('c-wallet', {
+      ...baseOption(t),
+      tooltip: { ...baseOption(t).tooltip, trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: t.muted } }, valueFormatter: (v) => eur(v) },
+      xAxis: axisCat(t, weeks.map(weekLabel), { boundaryGap: false }),
+      yAxis: axisVal(t, (v) => '€ ' + nf().format(v / 1000) + 'K'),
+      series: [{ name: 'Wallet-saldo', type: 'line', data: wVals, showSymbol: false, symbolSize: 8, lineStyle: { width: 2, color: t.brand }, itemStyle: { color: t.brand, borderColor: t.surface, borderWidth: 2 }, areaStyle: { color: t.brand, opacity: 0.1 }, endLabel: { show: true, formatter: (p) => eur(p.value), color: t.ink, fontWeight: 600 } }],
+      grid: { left: 8, right: 70, top: 16, bottom: 8, containLabel: true },
+    });
+    setTable('c-wallet', [{ label: 'Week vanaf' }, { label: 'Wallet-saldo', num: true }], weeks.map((w, i) => [weekLabel(w), eur(wVals[i])]));
+
+    // Kloppend per day
+    const credDay = {}, appDay = {};
+    cred.forEach(([d, , v]) => (credDay[d] = (credDay[d] || 0) + v));
+    inl.filter((r) => r[2] === 1).forEach((r) => (appDay[r[0]] = (appDay[r[0]] || 0) + r[8]));
+    const kd = []; for (let d = a; d <= b; d++) kd.push(appDay[d] ? credDay[d] / appDay[d] * 100 : null);
+    const kmin = Math.min(...kd.filter((v) => v != null));
+    mount('c-kloppend', {
+      ...baseOption(t),
+      tooltip: { ...baseOption(t).tooltip, trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: t.muted } }, valueFormatter: (v) => (v == null ? '–' : nf(2).format(v) + '%') },
+      xAxis: axisCat(t, days.slice(a, b + 1).map((d) => { const x = new Date(d); return x.getDate() + ' ' + MONTHS[x.getMonth()]; }), { boundaryGap: false }),
+      yAxis: axisVal(t, (v) => nf(1).format(v) + '%', { min: Math.floor(Math.min(kmin, 99.5) - 0.3), max: 100 }),
+      series: [{
+        name: 'Kloppend saldo', type: 'line', data: kd.map((v) => (v == null ? null : +v.toFixed(3))), showSymbol: false, symbolSize: 8,
+        lineStyle: { width: 2, color: t.brand }, itemStyle: { color: t.brand },
+        markLine: normLine(t, 99.5, 'Norm 99,5%'),
+        markPoint: { symbol: 'circle', symbolSize: 10, itemStyle: { color: t.bad, borderColor: t.surface, borderWidth: 2 }, label: { show: true, position: 'right', color: t.ink, fontWeight: 600, formatter: (p) => nf(2).format(p.value) + '%' }, data: kmin < 99.5 ? [{ type: 'min' }] : [] },
+      }],
+    });
+    setTable('c-kloppend', [{ label: 'Datum' }, { label: 'Kloppend saldo', num: true }], kd.map((v, i) => [new Date(days[a + i]).toLocaleDateString('nl-NL'), v == null ? '–' : nf(2).format(v) + '%']).filter((r, i) => kd[i] != null && kd[i] < 99.9));
+
+    // Peaks table
+    $('#peaks').innerHTML = tableHTML(
+      [{ label: 'Account' }, { label: 'Datum en uur' }, { label: 'Locatie' }, { label: 'Verpakkingen', num: true }],
+      peaks.map((p) => [`#${p[0]}`, `${new Date(p[1]).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })} · ${String(p[2]).padStart(2, '0')}:00`, esc(locs[p[3]].naam), nf().format(p[4])]),
+    );
+
+    // Digital share per region or location (drill-down)
+    const byRegion = state.regio === '';
+    const groups = new Map();
+    inl.forEach((r) => {
+      const key = byRegion ? locs[r[1]].regio : r[1];
+      const g = groups.get(key) || { all: 0, app: 0 };
+      g.all += r[3]; if (r[2] === 1) g.app += r[3];
+      groups.set(key, g);
+    });
+    const items = [...groups.entries()].map(([k, g]) => ({ k, name: byRegion ? DATA.regios[k] : locs[k].naam, v: g.all ? g.app / g.all : 0, n: g.all })).sort((x, y) => y.v - x.v);
+    document.getElementById('c-digitaal').style.height = Math.max(220, items.length * 36 + 40) + 'px';
+    const c = mount('c-digitaal', {
+      ...baseOption(t),
+      tooltip: { ...baseOption(t).tooltip, trigger: 'item', formatter: (p) => `<b>${esc(p.name)}</b><br>${pct(p.value / 100)} digitaal<br>${nf().format(items[p.dataIndex].n)} inleveringen` },
+      grid: { left: 8, right: 56, top: 8, bottom: 8, containLabel: true },
+      xAxis: axisVal(t, (v) => v + '%', { max: 100 }),
+      yAxis: axisCat(t, items.map((x) => x.name), { inverse: true, axisLabel: { color: t.ink2, fontSize: 12, width: 150, overflow: 'truncate' } }),
+      series: [{ type: 'bar', data: items.map((x) => +(x.v * 100).toFixed(1)), barMaxWidth: 20, itemStyle: { color: t.brand, borderRadius: [0, 4, 4, 0] }, label: { show: true, position: 'right', color: t.ink, formatter: (p) => nf(0).format(p.value) + '%' }, cursor: 'pointer' }],
+    });
+    if (c) c.on('click', (p) => { const it = items[p.dataIndex]; byRegion ? set({ regio: String(it.k) }) : set({ loc: String(it.k) }); });
+    setTable('c-digitaal', [{ label: byRegion ? 'Regio' : 'Locatie' }, { label: 'Aandeel digitaal', num: true }, { label: 'Inleveringen', num: true }], items.map((x) => [esc(x.name), pct(x.v), nf().format(x.n)]));
+  }
+
+  // ---------- Page: Goede doelen en partners ----------
+  function doelen() {
+    const t = theme();
+    const [a, b] = dayRange();
+    const doelOk = (g) => state.doel === '' || g === +state.doel;
+    const don = DATA.don.filter((r) => regOk(r[2]) && doelOk(r[1]));
+    const inRange = don.filter((r) => r[0] >= a && r[0] <= b);
+    const opgehaald = sumIdx(inRange, 3);
+    const aantal = sumIdx(inRange, 4);
+    // previous period of same length (in months)
+    const span = Math.abs(state.to - state.from) + 1;
+    const lo = Math.min(state.from, state.to);
+    const prevMonths = months.slice(Math.max(0, lo - span), lo);
+    const prev = prevMonths.length ? sumIdx(don.filter((r) => prevMonths.includes(monthOf[r[0]])), 3) : null;
+    const sp = DATA.spaardoel.filter((s) => regOk(s[0]));
+    const meespaar = new Set(sp.filter((s) => s[1] === 'goed_doel' && doelOk(s[2])).map((s) => s[7])).size;
+    const gespaard = sp.filter((s) => s[1] === 'goed_doel' && doelOk(s[2])).reduce((x, s) => x + s[5], 0);
+    const doelbedrag = DATA.goededoelen.reduce((x, g, i) => x + (doelOk(i) ? g[2] : 0), 0);
+    const totaalAll = sumIdx(don.filter((r) => r[0] <= b), 3);
+    const voortgang = doelbedrag ? (totaalAll + gespaard) / doelbedrag : null;
+
+    const deltaTxt = prev == null || prev === 0 ? 'Geen vorige periode om mee te vergelijken' : `${opgehaald >= prev ? '+' : '−'}${pct(Math.abs(opgehaald - prev) / prev, 0)} t.o.v. ${prevMonths.length === 1 ? mLong(prevMonths[0]) : 'de vorige ' + prevMonths.length + ' maanden'}`;
+    $('#page').innerHTML = `
+      <div class="kpis">
+        ${tile({ label: 'Opgehaald bedrag', value: eur(opgehaald, 2), meta: deltaTxt })}
+        ${tile({ label: 'Aantal donaties', value: nf().format(aantal), meta: aantal ? 'Gemiddeld ' + eur(opgehaald / aantal, 2) + ' per donatie' : '' })}
+        ${tile({ label: 'Meesparende gebruikers', value: nf().format(meespaar), meta: 'Gebruikers met een spaardoel voor een goed doel (US-4.2)' })}
+        ${tile({ label: 'Voortgang streefbedrag', value: pct(voortgang, 0), meter: voortgang, status: voortgang >= 1 ? { kind: 'good', text: 'Streefbedrag gehaald' } : { kind: 'neutral', text: 'Nog ' + eur(Math.max(0, doelbedrag - totaalAll - gespaard)) + ' te gaan' }, meta: `Opgehaald t/m ${mLabel(monthOf[b])} plus gespaard, van ${eur(doelbedrag)}` })}
+      </div>
+      <div class="grid">
+        ${card('c-maand', 'Opgehaald bedrag per maand', 'Donaties via de app aan ' + (state.doel === '' ? 'alle goede doelen' : DATA.goededoelen[+state.doel][0]) + ' (US-4.3).', 'span-6')}
+        ${card('c-perdoel', 'Opgehaald per goed doel', 'Voortgang naar het streefbedrag per doel. Klik op een staaf om op dat doel te filteren.', 'span-6')}
+        <section class="card span-12" aria-labelledby="t-matrix"><h2 id="t-matrix">Beloningen van partners per regio</h2><p class="why">Actieve spaarders voor een beloning en geclaimde beloningen in de periode (US-4.4, US-4.8).</p><div class="scroll" id="matrix"></div></section>
+      </div>`;
+
+    const per = months.slice(Math.min(state.from, state.to), Math.max(state.from, state.to) + 1).map((m) => +sumIdx(inRange.filter((r) => monthOf[r[0]] === m), 3).toFixed(2));
+    const mlist = months.slice(Math.min(state.from, state.to), Math.max(state.from, state.to) + 1);
+    mount('c-maand', {
+      ...baseOption(t),
+      tooltip: { ...baseOption(t).tooltip, trigger: 'item', formatter: (p) => `<b>${mLong(mlist[p.dataIndex])}</b><br>${eur(p.value, 2)}` },
+      xAxis: axisCat(t, mlist.map(mLabel)),
+      yAxis: axisVal(t, (v) => '€ ' + nf().format(v)),
+      series: [{ type: 'bar', data: per, barMaxWidth: 24, itemStyle: { color: t.brand, borderRadius: [4, 4, 0, 0] }, label: { show: true, position: 'top', color: t.ink, formatter: (p) => eur(p.value) } }],
+    });
+    setTable('c-maand', [{ label: 'Maand' }, { label: 'Opgehaald', num: true }], mlist.map((m, i) => [mLong(m), eur(per[i], 2)]));
+
+    const doelRows = DATA.goededoelen.map(([naam, , doel], i) => {
+      const got = sumIdx(DATA.don.filter((r) => r[1] === i && regOk(r[2]) && r[0] <= b), 3) + DATA.spaardoel.filter((s) => regOk(s[0]) && s[1] === 'goed_doel' && s[2] === i).reduce((x, s) => x + s[5], 0);
+      return { i, naam, doel, got, v: got / doel };
+    }).sort((x, y) => y.v - x.v);
+    const c = mount('c-perdoel', {
+      ...baseOption(t),
+      tooltip: { ...baseOption(t).tooltip, trigger: 'item', formatter: (p) => { const d = doelRows[p.dataIndex]; return `<b>${esc(d.naam)}</b><br>${eur(d.got)} van ${eur(d.doel)} (${pct(d.v, 0)})`; } },
+      grid: { left: 8, right: 56, top: 8, bottom: 8, containLabel: true },
+      xAxis: axisVal(t, (v) => v + '%', { max: (v) => Math.max(100, Math.ceil(v.max / 10) * 10) }),
+      yAxis: axisCat(t, doelRows.map((d) => d.naam), { inverse: true, axisLabel: { color: t.ink2, fontSize: 12, width: 160, overflow: 'truncate' } }),
+      series: [{
+        type: 'bar', barMaxWidth: 20, cursor: 'pointer',
+        data: doelRows.map((d) => ({ value: +(d.v * 100).toFixed(1), itemStyle: { color: state.doel === '' || +state.doel === d.i ? t.brand : t.line, borderRadius: [0, 4, 4, 0] } })),
+        label: { show: true, position: 'right', color: t.ink, formatter: (p) => nf(0).format(p.value) + '%' },
+        markLine: { silent: true, symbol: 'none', lineStyle: { color: t.ink2, width: 1, type: 'solid' }, label: { show: false }, data: [{ xAxis: 100 }] },
+      }],
+    });
+    if (c) c.on('click', (p) => set({ doel: state.doel === String(doelRows[p.dataIndex].i) ? '' : String(doelRows[p.dataIndex].i) }));
+    setTable('c-perdoel', [{ label: 'Goed doel' }, { label: 'Opgehaald + gespaard', num: true }, { label: 'Streefbedrag', num: true }, { label: 'Voortgang', num: true }], doelRows.map((d) => [esc(d.naam), eur(d.got), eur(d.doel), pct(d.v, 0)]));
+
+    // Matrix partner -> beloning x regio
+    const regs = DATA.regios.map((r, i) => ({ r, i })).filter((x) => regOk(x.i));
+    const claims = DATA.claim.filter((r) => r[0] >= a && r[0] <= b);
+    const rowsM = [];
+    DATA.partners.forEach((pn, pi) => {
+      DATA.beloningen.forEach(([titel, pid], bi) => {
+        if (pid !== pi) return;
+        const cells = regs.map(({ i }) => {
+          const act = new Set(DATA.spaardoel.filter((s) => s[0] === i && s[1] === 'beloning' && s[3] === bi && s[6] === 'actief').map((s) => s[7])).size;
+          const cl = claims.filter((r) => r[1] === bi && r[2] === i).reduce((x, r) => x + r[3], 0);
+          return `${nf().format(act)} <span style="color:var(--muted)">/</span> ${nf().format(cl)}`;
+        });
+        rowsM.push([`<b>${esc(pn)}</b>`, esc(titel), ...cells]);
+      });
+    });
+    $('#matrix').innerHTML = tableHTML([{ label: 'Partner' }, { label: 'Beloning' }, ...regs.map(({ r }) => ({ label: r, num: true }))], rowsM) + '<p class="note">Per regio: actieve spaarders / geclaimde beloningen in de gekozen periode.</p>';
+  }
+
+  // ---------- Page: Logistiek en duurzaamheid ----------
+  function logistiek() {
+    const t = theme();
+    const [a, b] = dayRange();
+    const tr = DATA.transport.filter((r) => r[0] >= a && r[0] <= b && locOk(r[1]));
+    const inl = inleveringen();
+    const verp = sumIdx(inl, 4) + sumIdx(inl, 5) + sumIdx(inl, 6);
+    const blik = sumIdx(inl, 6);
+    const bel = tr.length ? sumIdx(tr, 5) / tr.length / 100 : null;
+    const kosten = sumIdx(tr, 6), co2 = sumIdx(tr, 7), km = sumIdx(tr, 4), kg = sumIdx(tr, 2) + sumIdx(tr, 3);
+    const mlist = months.slice(Math.min(state.from, state.to), Math.max(state.from, state.to) + 1);
+    const recyc = DATA.extern.filter((e) => e[1] === 'blik' && mlist.includes(e[0]) && e[3] != null);
+    const recAvg = recyc.length ? recyc.reduce((x, e) => x + e[3], 0) / recyc.length / 100 : null;
+    const national = state.regio === '' && !state.type && state.loc === '';
+
+    $('#page').innerHTML = `
+      <div class="kpis">
+        ${tile({ label: 'Beladingsgraad', value: pct(bel, 0), status: bel == null ? null : bel >= 0.7 ? { kind: 'good', text: 'Boven norm 70%' } : { kind: 'bad', text: 'Onder norm 70%' }, meta: `Gemiddeld over ${nf().format(tr.length)} ritten (Log 3.6)` })}
+        ${tile({ label: 'Transportkosten per 1.000 verpakkingen', value: verp ? eur(kosten / verp * 1000, 2) : '–', meta: `${eur(kosten)} voor ${nf().format(verp)} verpakkingen (Log 3.5)` })}
+        ${tile({ label: 'CO₂ per 1.000 blikjes', value: blik ? nf(1).format(co2 / blik * 1000) + ' kg' : '–', meta: `${nf().format(co2)} kg CO₂ in totaal (Log 3.9)` })}
+        ${tile({ label: 'Kilometers per ton', value: kg ? nf(1).format(km / (kg / 1000)) : '–', meta: `${nf().format(km)} km voor ${nf(1).format(kg / 1000)} ton (Log 3.10)` })}
+        ${tile({ label: 'Recycling aluminium', value: pct(recAvg, 1), meta: 'Externe bron (Verpact), landelijk (Log 3.8)' })}
+      </div>
+      <div class="grid">
+        ${card('c-bel', 'Beladingsgraad per week', 'Hoe vol de vrachtwagens zijn bij het ophalen. Norm: 70% (Log 3.6, 3.2).', 'span-6')}
+        ${card('c-retour', 'Retourpercentage per maand', 'Ingeleverde verpakkingen gedeeld door verkochte verpakkingen. Wettelijke norm: 90% (Log 3.7).' + (national ? '' : ' <strong>Altijd landelijk</strong>: verkoopcijfers zijn er niet per regio.'), 'span-6', `<p class="legend"><span><i style="background:${t.pet}"></i>PET-flessen</span><span><i style="background:${t.blik}"></i>Blikjes</span><span><i class="line" style="background:${t.ink2}"></i>Norm 90%</span></p>`)}
+        <section class="card span-7" aria-labelledby="t-map"><h2 id="t-map">Inleverpunten op de kaart</h2><p class="why">Grootte van de cirkel = aantal verpakkingen in de periode. Klik op een punt om op die locatie te filteren (Log 3.2).</p><div class="map" id="map" role="img" aria-label="Kaart met inleverpunten"></div><details><summary>Toon als tabel</summary><div class="scroll" id="map-table"></div></details></section>
+        ${card('c-uur', 'Drukte per uur van de dag', 'Verpakkingen per uur, over de hele periode. Helpt bij het plannen van ophaalrondes.', 'span-5')}
+      </div>`;
+
+    // Beladingsgraad per week
+    const byW = new Map();
+    tr.forEach((r) => { const w = weekOf(r[0]); const g = byW.get(w) || [0, 0]; g[0] += r[5]; g[1] += 1; byW.set(w, g); });
+    const weeks = [...byW.keys()].sort((x, y) => x - y);
+    const wv = weeks.map((w) => +(byW.get(w)[0] / byW.get(w)[1]).toFixed(1));
+    mount('c-bel', {
+      ...baseOption(t),
+      tooltip: { ...baseOption(t).tooltip, trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: t.muted } }, valueFormatter: (v) => nf(1).format(v) + '%' },
+      xAxis: axisCat(t, weeks.map(weekLabel), { boundaryGap: false }),
+      yAxis: axisVal(t, (v) => v + '%', { min: 0, max: 100 }),
+      series: [{ name: 'Beladingsgraad', type: 'line', data: wv, showSymbol: false, symbolSize: 8, lineStyle: { width: 2, color: t.brand }, itemStyle: { color: t.brand }, markLine: normLine(t, 70, 'Norm 70%') }],
+    });
+    setTable('c-bel', [{ label: 'Week vanaf' }, { label: 'Beladingsgraad', num: true }], weeks.map((w, i) => [weekLabel(w), nf(1).format(wv[i]) + '%']));
+
+    // Retour % per month (national)
+    const nat = DATA.inl.filter((r) => mlist.includes(monthOf[r[0]]));
+    const ret = mlist.map((m) => {
+      const rows = nat.filter((r) => monthOf[r[0]] === m);
+      const pet = sumIdx(rows, 4) + sumIdx(rows, 5), bl = sumIdx(rows, 6);
+      const sold = (mat) => (DATA.extern.find((e) => e[0] === m && e[1] === mat) || [0, 0, 0])[2];
+      return [sold('PET') ? pet / sold('PET') * 100 : null, sold('blik') ? bl / sold('blik') * 100 : null];
+    });
+    mount('c-retour', {
+      ...baseOption(t),
+      tooltip: { ...baseOption(t).tooltip, trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: t.line, opacity: 0.4 } }, valueFormatter: (v) => nf(1).format(v) + '%' },
+      xAxis: axisCat(t, mlist.map(mLabel)),
+      yAxis: axisVal(t, (v) => v + '%', { min: 0, max: 100 }),
+      series: [
+        { name: 'PET-flessen', type: 'bar', data: ret.map((r) => +r[0].toFixed(1)), barMaxWidth: 20, barGap: '12%', itemStyle: { color: t.pet, borderRadius: [4, 4, 0, 0] }, markLine: normLine(t, 90, 'Norm 90%') },
+        { name: 'Blikjes', type: 'bar', data: ret.map((r) => +r[1].toFixed(1)), barMaxWidth: 20, itemStyle: { color: t.blik, borderRadius: [4, 4, 0, 0] } },
+      ],
+    });
+    setTable('c-retour', [{ label: 'Maand' }, { label: 'PET', num: true }, { label: 'Blik', num: true }], mlist.map((m, i) => [mLong(m), nf(1).format(ret[i][0]) + '%', nf(1).format(ret[i][1]) + '%']));
+
+    // Map
+    const perLoc = new Map();
+    inl.forEach((r) => perLoc.set(r[1], (perLoc.get(r[1]) || 0) + r[4] + r[5] + r[6]));
+    const pts = [...perLoc.entries()].map(([li, v]) => ({ l: locs[li], v })).sort((x, y) => y.v - x.v);
+    const maxV = Math.max(1, ...pts.map((p) => p.v));
+    map = L_.map('map', { scrollWheelZoom: false, attributionControl: true });
+    L_.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(map);
+    const group = [];
+    pts.forEach(({ l, v }) => {
+      const m = L_.circleMarker([l.lat, l.lng], { radius: 5 + 17 * Math.sqrt(v / maxV), color: t.surface, weight: 2, fillColor: t.brand, fillOpacity: 0.8 })
+        .bindTooltip(`<b>${esc(l.naam)}</b><br>${nf().format(v)} verpakkingen`, { direction: 'top' })
+        .on('click', () => set({ loc: state.loc === String(l.i) ? '' : String(l.i) }))
+        .addTo(map);
+      group.push(m);
+    });
+    if (group.length) map.fitBounds(L_.featureGroup(group).getBounds().pad(0.15)); else map.setView([52.1, 5.1], 7);
+    $('#map-table').innerHTML = tableHTML([{ label: 'Locatie' }, { label: 'Regio' }, { label: 'Type' }, { label: 'Verpakkingen', num: true }], pts.map(({ l, v }) => [esc(l.naam), esc(DATA.regios[l.regio]), esc(l.type), nf().format(v)]));
+
+    // Per hour
+    const hours = new Array(24).fill(0);
+    locs.forEach((l) => { if (locOk(l.i)) DATA.hours[l.i].forEach((v, h) => (hours[h] += v)); });
+    const hs = hours.map((v, h) => [h, v]).filter(([h]) => h >= 7 && h <= 22);
+    const peakH = hs.reduce((m, x) => (x[1] > m[1] ? x : m), [0, -1]);
+    mount('c-uur', {
+      ...baseOption(t),
+      tooltip: { ...baseOption(t).tooltip, trigger: 'item', formatter: (p) => `<b>${p.name}:00 – ${+p.name + 1}:00</b><br>${nf().format(p.value)} verpakkingen` },
+      xAxis: axisCat(t, hs.map(([h]) => String(h))),
+      yAxis: axisVal(t, (v) => nf().format(v / 1000) + 'K'),
+      series: [{ type: 'bar', barMaxWidth: 16, data: hs.map(([h, v]) => ({ value: v, itemStyle: { color: h === peakH[0] ? t.brand : css('--brand') + '66', borderRadius: [4, 4, 0, 0] } })), label: { show: true, position: 'top', color: t.ink, fontSize: 12, formatter: (p) => (+p.name === peakH[0] ? 'piek' : '') } }],
+    });
+    setTable('c-uur', [{ label: 'Uur' }, { label: 'Verpakkingen', num: true }], hs.map(([h, v]) => [`${h}:00`, nf().format(v)]));
+  }
+
+  function render() {
+    disposeAll();
+    sync();
+    ({ finance, doelen, logistiek })[state.page]();
+  }
+  render();
+})();
+</script>
+</body>
+</html>

@@ -34,6 +34,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json}'],
         navigateFallback: `${base}index.html`,
+        // Het dashboard is een losse pagina: niet laten afvangen door de app en niet vooraf cachen.
+        navigateFallbackDenylist: [/\/dashboard(\/|$)/],
+        globIgnores: ['dashboard/**'],
       },
     }),
   ],

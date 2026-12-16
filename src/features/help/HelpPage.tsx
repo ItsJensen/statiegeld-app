@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { DataModeSwitch } from './DataModeSwitch';
-import { ChevronDown, FlaskConical, Info, Lightbulb, Mail, Phone, RotateCcw, Send } from 'lucide-react';
+import { ChartColumn, ChevronDown, FlaskConical, Info, Lightbulb, Mail, Phone, RotateCcw, Send } from 'lucide-react';
 import { ROUTES } from '../../app/routes';
 import { Button, Chip, Group, IconButton, ListRow, SectionTitle, inputClassName, useToast } from '../../components/ui';
 import { cn } from '../../lib/cn';
@@ -238,6 +238,12 @@ export default function HelpPage() {
             icon={<FlaskConical size={20} aria-hidden />}
             title="Testversie (A/B)"
             subtitle="Voor het testteam: kies versie A of B"
+          />
+          <ListRow
+            onClick={() => window.location.assign(`${import.meta.env.BASE_URL}dashboard/`)}
+            icon={<ChartColumn size={20} aria-hidden />}
+            title="Dashboard Statiegeld Nederland"
+            subtitle="Finance, goede doelen en logistiek (gesimuleerde data)"
           />
         </Group>
       </section>
